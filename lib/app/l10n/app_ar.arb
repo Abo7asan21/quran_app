@@ -1,0 +1,18 @@
+{
+  "@@locale": "ar",
+  "appTitle": "آيات",
+  "@appTitle": {
+    "description": "اسم التطبيق الرئيسي"
+  },
+  "homeTitle": "الرئيسية",
+  "mushafTitle": "المصحف الشريف",
+  "searchTitle": "البحث",
+  "libraryTitle": "المكتبة",
+  "settingsTitle": "الإعدادات",
+  "themeTitle": "المظهر",
+  "themeLight": "فاتح",
+  "themeSepia": "سبيائي",
+  "themeDark": "داكن",
+  "themeNight": "ليلي (حماية العين)",
+  "language": "اللغة"
+}

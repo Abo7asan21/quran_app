@@ -1,0 +1,18 @@
+{
+  "@@locale": "en",
+  "appTitle": "Mishkat",
+  "@appTitle": {
+    "description": "Main application title"
+  },
+  "homeTitle": "Home",
+  "mushafTitle": "Mushaf",
+  "searchTitle": "Search",
+  "libraryTitle": "Library",
+  "settingsTitle": "Settings",
+  "themeTitle": "Theme",
+  "themeLight": "Light",
+  "themeSepia": "Sepia",
+  "themeDark": "Dark",
+  "themeNight": "Night",
+  "language": "Language"
+}

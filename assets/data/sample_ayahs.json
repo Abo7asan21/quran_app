@@ -1,0 +1,203 @@
+[
+  {
+    "surahNumber": 1,
+    "ayahNumber": 1,
+    "textUthmani": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+    "textSimple": "بسم الله الرحمن الرحيم",
+    "textEnglish": "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+  {
+    "surahNumber": 1,
+    "ayahNumber": 2,
+    "textUthmani": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ",
+    "textSimple": "الحمد لله رب العالمين",
+    "textEnglish": "[All] praise is [due] to Allah, Lord of the worlds -",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+  {
+    "surahNumber": 1,
+    "ayahNumber": 3,
+    "textUthmani": "ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+    "textSimple": "الرحمن الرحيم",
+    "textEnglish": "The Entirely Merciful, the Especially Merciful,",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+  {
+    "surahNumber": 1,
+    "ayahNumber": 4,
+    "textUthmani": "مَٰلِكِ يَوْمِ ٱلدِّينِ",
+    "textSimple": "مالك يوم الدين",
+    "textEnglish": "Sovereign of the Day of Recompense.",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+  {
+    "surahNumber": 1,
+    "ayahNumber": 5,
+    "textUthmani": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+    "textSimple": "إياك نعبد وإياك نستعين",
+    "textEnglish": "It is You we worship and You we ask for help.",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+  {
+    "surahNumber": 1,
+    "ayahNumber": 6,
+    "textUthmani": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ",
+    "textSimple": "اهدنا الصراط المستقيم",
+    "textEnglish": "Guide us to the straight path -",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+  {
+    "surahNumber": 1,
+    "ayahNumber": 7,
+    "textUthmani": "صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ",
+    "textSimple": "صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين",
+    "textEnglish": "The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray.",
+    "pageNumber": 1,
+    "juzNumber": 1
+  },
+
+  {
+    "surahNumber": 112,
+    "ayahNumber": 1,
+    "textUthmani": "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+    "textSimple": "قل هو الله أحد",
+    "textEnglish": "Say, \"He is Allah, [who is] One,",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 112,
+    "ayahNumber": 2,
+    "textUthmani": "ٱللَّهُ ٱلصَّمَدُ",
+    "textSimple": "الله الصمد",
+    "textEnglish": "Allah, the Eternal Refuge.",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 112,
+    "ayahNumber": 3,
+    "textUthmani": "لَمْ يَلِدْ وَلَمْ يُولَدْ",
+    "textSimple": "لم يلد ولم يولد",
+    "textEnglish": "He neither begets nor is born,",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 112,
+    "ayahNumber": 4,
+    "textUthmani": "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌ",
+    "textSimple": "ولم يكن له كفوا أحد",
+    "textEnglish": "Nor is there to Him any equivalent.\"",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+
+  {
+    "surahNumber": 113,
+    "ayahNumber": 1,
+    "textUthmani": "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ",
+    "textSimple": "قل أعوذ برب الفلق",
+    "textEnglish": "Say, \"I seek refuge in the Lord of daybreak",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 113,
+    "ayahNumber": 2,
+    "textUthmani": "مِن شَرِّ مَا خَلَقَ",
+    "textSimple": "من شر ما خلق",
+    "textEnglish": "From the evil of that which He created",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 113,
+    "ayahNumber": 3,
+    "textUthmani": "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ",
+    "textSimple": "ومن شر غاسق إذا وقب",
+    "textEnglish": "And from the evil of darkness when it settles",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 113,
+    "ayahNumber": 4,
+    "textUthmani": "وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ",
+    "textSimple": "ومن شر النفاثات في العقد",
+    "textEnglish": "And from the evil of the blowers in knots",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 113,
+    "ayahNumber": 5,
+    "textUthmani": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+    "textSimple": "ومن شر حاسد إذا حسد",
+    "textEnglish": "And from the evil of an envier when he envies.\"",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+
+  {
+    "surahNumber": 114,
+    "ayahNumber": 1,
+    "textUthmani": "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ",
+    "textSimple": "قل أعوذ برب الناس",
+    "textEnglish": "Say, \"I seek refuge in the Lord of mankind,",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 114,
+    "ayahNumber": 2,
+    "textUthmani": "مَلِكِ ٱلنَّاسِ",
+    "textSimple": "ملك الناس",
+    "textEnglish": "The Sovereign of mankind.",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 114,
+    "ayahNumber": 3,
+    "textUthmani": "إِلَٰهِ ٱلنَّاسِ",
+    "textSimple": "إله الناس",
+    "textEnglish": "The God of mankind,",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 114,
+    "ayahNumber": 4,
+    "textUthmani": "مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ",
+    "textSimple": "من شر الوسواس الخناس",
+    "textEnglish": "From the evil of the retreating whisperer -",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 114,
+    "ayahNumber": 5,
+    "textUthmani": "ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ",
+    "textSimple": "الذي يوسوس في صدور الناس",
+    "textEnglish": "Who whispers into the breasts of mankind -",
+    "pageNumber": 604,
+    "juzNumber": 30
+  },
+  {
+    "surahNumber": 114,
+    "ayahNumber": 6,
+    "textUthmani": "مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ",
+    "textSimple": "من الجنة والناس",
+    "textEnglish": "From among the jinn and mankind.\"",
+    "pageNumber": 604,
+    "juzNumber": 30
+  }
+]
