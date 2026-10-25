@@ -186,7 +186,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
         ayah: ayah,
         surahName: surahName,
         pageAyahs: pageAyahs,
-        onOpenTafsir: () => _openTafsirSheet(ayah, surahName),
+        onOpenTafsir: () => _openTafsirSheet(ayah, surahName, pageAyahs),
         onOpenNotes: () => _openNotesEditor(ayah, surahName),
         onOpenRangePlayback: () => _openRangePlaybackSheet(ayah, surahName),
       ),
@@ -212,7 +212,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     }
   }
 
-  void _openTafsirSheet(Ayah ayah, String surahName) {
+  void _openTafsirSheet(Ayah ayah, String surahName, [List<Ayah>? pageAyahs]) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -220,6 +220,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       builder: (context) => MushafTafsirSheet(
         initialAyah: ayah,
         surahName: surahName,
+        pageAyahs: pageAyahs,
       ),
     );
   }

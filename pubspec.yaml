@@ -23,6 +23,7 @@ dependencies:
   # Database
   drift: ^2.18.0
   drift_flutter: ^0.1.0
+  sqlite3: ^2.4.4
   sqlite3_flutter_libs: ^0.5.24
 
   # Models & Serialization
@@ -77,6 +78,7 @@ flutter:
     - assets/audio/duas/
     - assets/texts/duas/
     - assets/texts/Zyarat/
+    - assets/database/
 
 flutter_launcher_icons:
   android: "launcher_icon"
