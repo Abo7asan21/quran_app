@@ -647,17 +647,64 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
 
                       const SizedBox(height: 14.0),
 
-                      // Tafseer Text
                       tafseerAsync.when(
                         data: (content) {
                           if (content.isEmpty) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 36.0),
-                              child: Center(
-                                child: Text(
-                                  'لا يتوفر نص تفسير لهذه الآية حالياً في قاعدة البيانات المحلية.',
-                                  style: TextStyle(color: Colors.white60, fontSize: 13.5),
+                            return Container(
+                              margin: const EdgeInsets.symmetric(vertical: 24.0),
+                              padding: const EdgeInsets.all(20.0),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(16.0),
+                                border: Border.all(
+                                  color: theme.goldAccent.withValues(alpha: 0.25),
                                 ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_stories_outlined,
+                                    color: theme.goldAccent,
+                                    size: 36,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'لم يتم إدراج تفسير هذه السورة في «${selectedBook.title}» بعد. يمكنك الاطلاع على «التفسير الميسر» ريثما تكتمل إضافة بقية السور.',
+                                    textAlign: TextAlign.center,
+                                    textDirection: TextDirection.rtl,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 14.5,
+                                      height: 1.8,
+                                    ),
+                                  ),
+                                  if (selectedBookId != 'muyassar') ...[
+                                    const SizedBox(height: 16),
+                                    OutlinedButton.icon(
+                                      icon: const Icon(Icons.menu_book_rounded, size: 16),
+                                      label: const Text('عرض التفسير الميسر'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: theme.goldAccent,
+                                        side: BorderSide(
+                                          color: theme.goldAccent.withValues(alpha: 0.6),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 10,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        ref
+                                            .read(selectedTafseerBookIdProvider.notifier)
+                                            .state = 'muyassar';
+                                      },
+                                    ),
+                                  ],
+                                ],
                               ),
                             );
                           }

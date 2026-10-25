@@ -7,8 +7,14 @@ import 'package:sqlite3/sqlite3.dart';
 
 class TafseerDatabaseHelper {
   static final TafseerDatabaseHelper _instance = TafseerDatabaseHelper._internal();
-  factory TafseerDatabaseHelper() => _instance;
+  factory TafseerDatabaseHelper({Database? db}) {
+    if (db != null) {
+      return TafseerDatabaseHelper._withDb(db);
+    }
+    return _instance;
+  }
   TafseerDatabaseHelper._internal();
+  TafseerDatabaseHelper._withDb(Database db) : _db = db;
 
   Database? _db;
   bool _isInitializing = false;
@@ -34,19 +40,19 @@ class TafseerDatabaseHelper {
     final String dbPath = p.join(docDir.path, 'tafseer.db');
     final File dbFile = File(dbPath);
 
-    // If database does not exist in documents directory, copy from bundled assets
-    if (!dbFile.existsSync() || dbFile.lengthSync() == 0) {
-      try {
-        final byteData = await rootBundle.load('assets/database/tafseer.db');
-        final bytes = byteData.buffer.asUint8List(
-          byteData.offsetInBytes,
-          byteData.lengthInBytes,
-        );
+    // If database does not exist in documents directory or size changed, copy from bundled assets
+    try {
+      final byteData = await rootBundle.load('assets/database/tafseer.db');
+      final bytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.length) {
         await dbFile.writeAsBytes(bytes, flush: true);
-        debugPrint('[TafseerDatabaseHelper] Successfully copied tafseer.db from assets (${bytes.length} bytes)');
-      } catch (e) {
-        debugPrint('[TafseerDatabaseHelper] Warning: Could not copy from assets: $e');
+        debugPrint('[TafseerDatabaseHelper] Successfully synced tafseer.db from assets (${bytes.length} bytes)');
       }
+    } catch (e) {
+      debugPrint('[TafseerDatabaseHelper] Warning: Could not copy from assets: $e');
     }
 
     final db = sqlite3.open(dbPath);

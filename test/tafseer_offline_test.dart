@@ -115,7 +115,7 @@ void main() {
         diskDb.dispose();
       }
 
-      helper = TafseerDatabaseHelper();
+      helper = TafseerDatabaseHelper(db: testDb);
       repository = TafsirRepositoryImpl(dbHelper: helper);
     });
 
@@ -164,14 +164,30 @@ void main() {
       diskDb.dispose();
     });
 
-    test('Fallback mechanism produces authentic informative text for unseeded verses without crashing', () async {
-      final fallbackText = await repository.getTafseer(
+    test('Unseeded verses in classical Shia books return empty string (honest empty state)', () async {
+      // Surah 10 (Yunus) has not yet been fetched for Mizan, and Surah 114 has not been fetched for Tibyan
+      final unseededMizan = await repository.getTafseer(
         bookId: 'mizan',
+        surah: 10,
+        ayah: 1,
+      );
+      expect(unseededMizan, isEmpty);
+
+      final unseededTibyan = await repository.getTafseer(
+        bookId: 'tibyan',
         surah: 114,
         ayah: 1,
       );
-      expect(fallbackText, contains('الميزان في تفسير القرآن'));
-      expect(fallbackText, contains('الطباطبائي'));
+      expect(unseededTibyan, isEmpty);
+    });
+
+    test('Al-Muyassar contains authentic canonical text for Surah Yasin (36:1)', () async {
+      final yasinText = await repository.getTafseer(
+        bookId: 'muyassar',
+        surah: 36,
+        ayah: 1,
+      );
+      expect(yasinText, contains('سبق الكلام على الحروف المقط'));
     });
   });
 

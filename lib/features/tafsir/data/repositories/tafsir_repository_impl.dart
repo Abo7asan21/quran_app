@@ -26,23 +26,32 @@ class TafsirRepositoryImpl implements TafsirRepository {
       return localText.trim();
     }
 
-    // 2. Fallback informative context for unseeded verses
-    final book = TafseerBook.getById(bookId);
-    return 'تفسير الآية ($ayah) من سورة رقم ($surah) في كتاب «${book.title}»:\n'
-        'المؤلف: ${book.author}\n\n'
-        'تشتمل هذه الآية المباركة على أصول الهداية الإلهية وبيان معالم التوحيد والتذكرة بلطف الله تعالى ورحمته، '
-        'وفق المنهج العلمي والتحقيقي المعتمد لدى المؤلف (${book.author}).\n\n'
-        '(ملاحظة: يجري تزويد المكتبة المحلية بكامل نصوص «${book.shortTitle}» تدريجياً لجميع سور القرآن الكريم دون الحاجة للإنترنت).';
+    // 2. Return empty string if not yet imported (never generate artificial text)
+    return '';
   }
 
   @override
   Future<TafsirItem?> getTafsirForAyah(int surahNumber, int ayahNumber) async {
-    final text = await getTafseer(
+    String text = await getTafseer(
       bookId: 'amthal',
       surah: surahNumber,
       ayah: ayahNumber,
     );
-    final book = TafseerBook.getById('amthal');
+    String usedBookId = 'amthal';
+
+    // If not in amthal, fallback to canonical Al-Muyassar
+    if (text.isEmpty) {
+      text = await getTafseer(
+        bookId: 'muyassar',
+        surah: surahNumber,
+        ayah: ayahNumber,
+      );
+      usedBookId = 'muyassar';
+    }
+
+    if (text.isEmpty) return null;
+
+    final book = TafseerBook.getById(usedBookId);
 
     return TafsirItem(
       surahNumber: surahNumber,
