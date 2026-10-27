@@ -13,6 +13,8 @@ import '../../data/repositories/backup_repository.dart';
 import '../../domain/entities/quranic_dua.dart';
 import '../providers/bookmark_providers.dart';
 import '../../../../core/notifications/notification_service.dart';
+import '../../../tafsir/domain/models/tafseer_book.dart';
+import '../../../tafsir/presentation/providers/tafsir_providers.dart';
 
 class ToolsBookmarksScreen extends ConsumerStatefulWidget {
   const ToolsBookmarksScreen({super.key});
@@ -798,6 +800,288 @@ class _ToolsBookmarksScreenState extends ConsumerState<ToolsBookmarksScreen>
                   ),
                 ),
               ],
+            ),
+          ),
+
+          const SizedBox(height: 20.0),
+
+          // Section E: Tafseer Storage Management
+          Text(
+            'إدارة كتب التفسير',
+            style: TextStyle(
+              fontSize: 16.0,
+              fontWeight: FontWeight.bold,
+              color: theme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8.0),
+          _buildTafseerStorageCard(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTafseerStorageCard(BuildContext context) {
+    final theme = context.quranTheme;
+    final tafseerUsageAsync = ref.watch(tafseerStorageUsageProvider);
+
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: theme.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              backgroundColor: theme.goldAccent.withValues(alpha: 0.15),
+              child: Icon(Icons.auto_stories_rounded, color: theme.goldAccent),
+            ),
+            title: Text(
+              'إجمالي تفاسير القرآن المحملة',
+              style: TextStyle(fontWeight: FontWeight.bold, color: theme.textPrimary),
+            ),
+            subtitle: tafseerUsageAsync.when(
+              data: (mb) => Text(
+                '${mb.toStringAsFixed(1)} ميغابايت مستخدمة محلياً',
+                style: TextStyle(fontSize: 12, color: theme.textSecondary),
+              ),
+              loading: () => const Text('جاري حساب المساحة...', style: TextStyle(fontSize: 12)),
+              error: (_, __) => const Text('0.0 ميغابايت مستخدمة', style: TextStyle(fontSize: 12)),
+            ),
+          ),
+          const Divider(),
+          const SizedBox(height: 6),
+          Text(
+            'حالة حزم التفاسير (8 تفاسير معتمدة):',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: theme.goldAccent,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...TafseerBook.allBooks.map((book) {
+            return Consumer(
+              builder: (context, ref, _) {
+                final isDownloadedAsync = ref.watch(isPackDownloadedProvider(book.id));
+                final isDownloaded = book.isBundled || (isDownloadedAsync.valueOrNull ?? false);
+                final downloadProgress = ref.watch(packDownloadProgressProvider(book.id));
+                final isDownloading = downloadProgress != null;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                  decoration: BoxDecoration(
+                    color: theme.backgroundColor.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(10.0),
+                    border: Border.all(color: theme.borderColor.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        book.isBundled
+                            ? Icons.verified_rounded
+                            : (isDownloaded
+                                ? Icons.check_circle_rounded
+                                : (isDownloading ? Icons.sync_rounded : Icons.cloud_download_outlined)),
+                        color: book.isBundled || isDownloaded
+                            ? theme.goldAccent
+                            : (isDownloading ? Colors.amberAccent : theme.textSecondary),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              book.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: theme.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              book.isBundled
+                                  ? 'مُضمّن في التطبيق (5.8 ميغابايت)'
+                                  : (isDownloaded
+                                      ? 'مُحمّل ومتاح بدون إنترنت (${book.approxSizeMb.toStringAsFixed(0)} ميغابايت)'
+                                      : (isDownloading
+                                          ? (downloadProgress < 0
+                                              ? 'جارٍ التحميل...'
+                                              : 'جارٍ التحميل (${(downloadProgress * 100).toInt()}%)')
+                                          : 'غير مُحمّل (~${book.approxSizeMb.toStringAsFixed(0)} ميغابايت)')),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDownloading
+                                    ? Colors.amberAccent
+                                    : (isDownloaded ? theme.goldAccent : theme.textSecondary),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (book.isBundled)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: theme.goldAccent.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: theme.goldAccent.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(
+                            'أساسي',
+                            style: TextStyle(fontSize: 10.5, color: theme.goldAccent, fontWeight: FontWeight.bold),
+                          ),
+                        )
+                      else if (isDownloading)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else if (isDownloaded)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                          tooltip: 'حذف التفسير',
+                          onPressed: () {
+                            showDialog(
+                              context: context,
+                              builder: (dialogCtx) => AlertDialog(
+                                title: Text('حذف ${book.shortTitle}'),
+                                content: Text(
+                                  'هل ترغب في حذف ملف تفسير «${book.title}» لإخلاء مساحة الجهاز؟',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(dialogCtx),
+                                    child: const Text('إلغاء'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () async {
+                                      Navigator.pop(dialogCtx);
+                                      await ref.read(tafseerPackManagerProvider).deletePack(book.id);
+                                      ref.invalidate(isPackDownloadedProvider(book.id));
+                                      ref.invalidate(tafseerStorageUsageProvider);
+                                      ref.invalidate(tafseerQueryProvider);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('تم حذف «${book.shortTitle}» بنجاح'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    child: const Text('حذف', style: TextStyle(color: Colors.red)),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        )
+                      else
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.download_rounded, color: theme.goldAccent, size: 20),
+                          tooltip: 'تحميل التفسير',
+                          onPressed: () async {
+                            try {
+                              ref.read(packDownloadProgressProvider(book.id).notifier).state = 0.0;
+                              await ref.read(tafseerPackManagerProvider).downloadPack(
+                                book.id,
+                                onProgress: (p) {
+                                  ref.read(packDownloadProgressProvider(book.id).notifier).state = p;
+                                },
+                              );
+                              ref.read(packDownloadProgressProvider(book.id).notifier).state = null;
+                              ref.invalidate(isPackDownloadedProvider(book.id));
+                              ref.invalidate(tafseerStorageUsageProvider);
+                              ref.invalidate(tafseerQueryProvider);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('تم تحميل «${book.shortTitle}» بنجاح! 📖'),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              ref.read(packDownloadProgressProvider(book.id).notifier).state = null;
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('تعذر تحميل التفسير: $e'),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                );
+              },
+            );
+          }),
+          const SizedBox(height: 10),
+          const Divider(),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('حذف جميع التفاسير المحملة'),
+                    content: const Text(
+                      'هل ترغب في مسح كافة حزم التفاسير المحملة لإخلاء مساحة الجهاز بالكامل؟ (سيبقى التفسير الميسر المضمّن متاحاً دائماً).',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('إلغاء'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          Navigator.pop(dialogContext);
+                          await ref.read(tafseerPackManagerProvider).deleteAllPacks();
+                          for (final book in TafseerBook.allBooks) {
+                            ref.invalidate(isPackDownloadedProvider(book.id));
+                          }
+                          ref.invalidate(tafseerStorageUsageProvider);
+                          ref.invalidate(tafseerQueryProvider);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('تم حذف جميع حزم التفاسير المحملة بنجاح 🗑️'),
+                              ),
+                            );
+                          }
+                        },
+                        child: const Text('حذف الكل', style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              icon: const Icon(Icons.delete_sweep_rounded, color: Colors.red, size: 18),
+              label: const Text(
+                'حذف جميع التفاسير المحملة',
+                style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Colors.red),
+              ),
             ),
           ),
         ],

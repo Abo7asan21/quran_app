@@ -42,14 +42,19 @@ class TafseerDatabaseHelper {
 
     // If database does not exist in documents directory or size changed, copy from bundled assets
     try {
-      final byteData = await rootBundle.load('assets/database/tafseer.db');
+      ByteData byteData;
+      try {
+        byteData = await rootBundle.load('assets/database/muyassar.db');
+      } catch (_) {
+        byteData = await rootBundle.load('assets/database/tafseer.db');
+      }
       final bytes = byteData.buffer.asUint8List(
         byteData.offsetInBytes,
         byteData.lengthInBytes,
       );
       if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.length) {
         await dbFile.writeAsBytes(bytes, flush: true);
-        debugPrint('[TafseerDatabaseHelper] Successfully synced tafseer.db from assets (${bytes.length} bytes)');
+        debugPrint('[TafseerDatabaseHelper] Successfully synced bundled database from assets (${bytes.length} bytes)');
       }
     } catch (e) {
       debugPrint('[TafseerDatabaseHelper] Warning: Could not copy from assets: $e');
@@ -78,7 +83,7 @@ class TafseerDatabaseHelper {
     return db;
   }
 
-  /// Queries the local tafseer_content table
+  /// Queries the local tafseer database
   Future<String?> queryTafseer({
     required String bookId,
     required int surah,
@@ -86,13 +91,30 @@ class TafseerDatabaseHelper {
   }) async {
     try {
       final db = await database;
-      final resultSet = db.select(
-        'SELECT text FROM tafseer_content WHERE book_id = ? AND surah = ? AND ayah = ? LIMIT 1;',
-        [bookId, surah, ayah],
-      );
+      try {
+        final resultSet = db.select(
+          'SELECT text FROM tafseer_content WHERE book_id = ? AND surah = ? AND ayah = ? LIMIT 1;',
+          [bookId, surah, ayah],
+        );
 
-      if (resultSet.isNotEmpty) {
-        return resultSet.first['text'] as String?;
+        if (resultSet.isNotEmpty) {
+          final text = resultSet.first['text'] as String?;
+          if (text != null && text.trim().isNotEmpty) {
+            return text.trim();
+          }
+        }
+      } catch (_) {}
+
+      // Fallback for standard pack table `tafseer`
+      final packSet = db.select(
+        'SELECT text FROM tafseer WHERE surah = ? AND ayah = ? LIMIT 1;',
+        [surah, ayah],
+      );
+      if (packSet.isNotEmpty) {
+        final text = packSet.first['text'] as String?;
+        if (text != null && text.trim().isNotEmpty) {
+          return text.trim();
+        }
       }
     } catch (e) {
       debugPrint('[TafseerDatabaseHelper] Query error: $e');

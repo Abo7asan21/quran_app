@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/features/reader/domain/entities/ayah.dart';
 import 'package:quran_app/features/tafsir/data/datasources/tafseer_database_helper.dart';
+import 'package:quran_app/features/tafsir/data/tafseer_pack_manager.dart';
 import 'package:quran_app/features/tafsir/data/repositories/tafsir_repository_impl.dart';
 import 'package:quran_app/features/tafsir/domain/entities/tafsir_item.dart';
 import 'package:quran_app/features/tafsir/domain/models/tafseer_book.dart';
@@ -116,62 +117,59 @@ void main() {
       }
 
       helper = TafseerDatabaseHelper(db: testDb);
-      repository = TafsirRepositoryImpl(dbHelper: helper);
+      final packManager = TafseerPackManager(
+        bundledDbHelper: helper,
+        packsDirPath: 'tool/packs',
+      );
+      repository = TafsirRepositoryImpl(packManager: packManager, dbHelper: helper);
     });
 
     tearDown(() {
       testDb.dispose();
     });
 
-    test('Loads authentic tafseer for Surah 1 Ayah 1 across Al-Amthal, Al-Mizan, and Majma al-Bayan', () async {
-      final diskFile = File('assets/database/tafseer.db');
-      expect(diskFile.existsSync(), true, reason: 'assets/database/tafseer.db must exist');
-
-      final diskDb = sqlite3.open(diskFile.path);
-
+    test('Loads authentic tafseer for Surah 1 Ayah 1 across Al-Amthal, Al-Mizan, and Majma al-Bayan packs', () async {
       // 1. Al-Amthal (الشيخ ناصر مكارم الشيرازي)
-      final amthalRows = diskDb.select(
-        'SELECT text FROM tafseer_content WHERE book_id = ? AND surah = 1 AND ayah = 1;',
-        ['amthal'],
+      final amthalText = await repository.getTafseer(
+        bookId: 'amthal',
+        surah: 1,
+        ayah: 1,
       );
-      expect(amthalRows.isNotEmpty, true);
-      expect(amthalRows.first['text'], contains('بِسْمِ اللَّهِ'));
+      expect(amthalText, contains('بِسْمِ اللَّهِ'));
 
       // 2. Al-Mizan (العلامة الطباطبائي)
-      final mizanRows = diskDb.select(
-        'SELECT text FROM tafseer_content WHERE book_id = ? AND surah = 1 AND ayah = 1;',
-        ['mizan'],
+      final mizanText = await repository.getTafseer(
+        bookId: 'mizan',
+        surah: 1,
+        ayah: 1,
       );
-      expect(mizanRows.isNotEmpty, true);
-      expect(mizanRows.first['text'], contains('الاسم الشريف'));
+      expect(mizanText, contains('الاسم الشريف'));
 
       // 3. Majma' al-Bayan (الشيخ الطبرسي)
-      final majmaRows = diskDb.select(
-        'SELECT text FROM tafseer_content WHERE book_id = ? AND surah = 1 AND ayah = 1;',
-        ['majma'],
+      final majmaText = await repository.getTafseer(
+        bookId: 'majma',
+        surah: 1,
+        ayah: 1,
       );
-      expect(majmaRows.isNotEmpty, true);
-      expect(majmaRows.first['text'], contains('القراءة واللغة'));
+      expect(majmaText, contains('القراءة واللغة'));
 
       // 4. Ayat al-Kursi (Surah 2 Ayah 255)
-      final kursiRows = diskDb.select(
-        'SELECT text FROM tafseer_content WHERE book_id = ? AND surah = 2 AND ayah = 255;',
-        ['amthal'],
+      final kursiText = await repository.getTafseer(
+        bookId: 'amthal',
+        surah: 2,
+        ayah: 255,
       );
-      expect(kursiRows.isNotEmpty, true);
-      expect(kursiRows.first['text'], contains('آية الكرسي'));
-
-      diskDb.dispose();
+      expect(kursiText, contains('آية الكرسي'));
     });
 
     test('Unseeded verses in classical Shia books return empty string (honest empty state)', () async {
-      // Surah 10 (Yunus) has not yet been fetched for Mizan, and Surah 114 has not been fetched for Tibyan
-      final unseededMizan = await repository.getTafseer(
-        bookId: 'mizan',
-        surah: 10,
+      // Al-Bayan only covers Surah 1 (and introductory notes in Surah 2), so Surah 3 is genuinely unseeded
+      final unseededBayan = await repository.getTafseer(
+        bookId: 'bayan',
+        surah: 3,
         ayah: 1,
       );
-      expect(unseededMizan, isEmpty);
+      expect(unseededBayan, isEmpty);
 
       final unseededTibyan = await repository.getTafseer(
         bookId: 'tibyan',
@@ -216,6 +214,7 @@ void main() {
       return ProviderScope(
         overrides: [
           tafsirRepositoryProvider.overrideWithValue(FakeTafsirRepository()),
+          isPackDownloadedProvider.overrideWith((ref, bookId) => Future.value(true)),
         ],
         child: const MaterialApp(
           home: Scaffold(

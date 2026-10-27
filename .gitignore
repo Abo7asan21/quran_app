@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Ignore large database packs
+tool/packs/*.db
+tool/sources/*.db
+assets/database/tafseer.db-wal
+assets/database/tafseer.db-shm

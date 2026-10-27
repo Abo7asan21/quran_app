@@ -2,12 +2,15 @@ import '../../domain/entities/tafsir_item.dart';
 import '../../domain/models/tafseer_book.dart';
 import '../../domain/repositories/tafsir_repository.dart';
 import '../datasources/tafseer_database_helper.dart';
+import '../tafseer_pack_manager.dart';
 
 class TafsirRepositoryImpl implements TafsirRepository {
-  final TafseerDatabaseHelper _dbHelper;
+  final TafseerPackManager _packManager;
 
-  TafsirRepositoryImpl({TafseerDatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? TafseerDatabaseHelper();
+  TafsirRepositoryImpl({
+    TafseerPackManager? packManager,
+    TafseerDatabaseHelper? dbHelper,
+  }) : _packManager = packManager ?? TafseerPackManager(bundledDbHelper: dbHelper);
 
   @override
   Future<String> getTafseer({
@@ -15,8 +18,7 @@ class TafsirRepositoryImpl implements TafsirRepository {
     required int surah,
     required int ayah,
   }) async {
-    // 1. Direct local SQLite query
-    final localText = await _dbHelper.queryTafseer(
+    final localText = await _packManager.getAyahTafseer(
       bookId: bookId,
       surah: surah,
       ayah: ayah,
@@ -26,7 +28,6 @@ class TafsirRepositoryImpl implements TafsirRepository {
       return localText.trim();
     }
 
-    // 2. Return empty string if not yet imported (never generate artificial text)
     return '';
   }
 
