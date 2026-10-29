@@ -171,12 +171,13 @@ void main() {
       );
       expect(unseededBayan, isEmpty);
 
-      final unseededTibyan = await repository.getTafseer(
-        bookId: 'tibyan',
+      // Mawahib al-Rahman historically only covers Surahs 1 to 13, so Surah 114 is genuinely unseeded
+      final unseededMawahib = await repository.getTafseer(
+        bookId: 'mawahib',
         surah: 114,
         ayah: 1,
       );
-      expect(unseededTibyan, isEmpty);
+      expect(unseededMawahib, isEmpty);
     });
 
     test('Al-Muyassar contains authentic canonical text for Surah Yasin (36:1)', () async {
