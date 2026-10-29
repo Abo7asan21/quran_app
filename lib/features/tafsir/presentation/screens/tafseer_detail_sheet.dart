@@ -193,10 +193,19 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
       );
       ref.read(packDownloadProgressProvider(book.id).notifier).state = null;
       ref.invalidate(isPackDownloadedProvider(book.id));
+      await ref.read(isPackDownloadedProvider(book.id).future);
       ref.invalidate(tafseerStorageUsageProvider);
       ref.invalidate(tafseerQueryProvider);
+      ref.refresh(
+        tafseerQueryProvider((
+          bookId: book.id,
+          surah: _currentAyah.surahNumber,
+          ayah: _currentAyah.ayahNumber,
+        )),
+      );
 
       if (mounted) {
+        setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -214,11 +223,24 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
     } catch (e) {
       ref.read(packDownloadProgressProvider(book.id).notifier).state = null;
       if (mounted) {
+        setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('تعذر تحميل التفسير: $e'),
+          const SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
             backgroundColor: Colors.redAccent,
             behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 4),
           ),
         );
       }
@@ -412,7 +434,9 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
                     Text(
                       downloadProgress < 0
                           ? 'جارٍ التحميل والتهيئة...'
-                          : 'جارٍ التنزيل: ${(downloadProgress * 100).toInt()}%',
+                          : (downloadProgress == 0.0
+                              ? 'جاري بدء التحميل...'
+                              : 'جارٍ التنزيل: ${(downloadProgress * 100).toInt()}%'),
                       style: const TextStyle(
                         color: Color(0xFFE5C158),
                         fontSize: 13,

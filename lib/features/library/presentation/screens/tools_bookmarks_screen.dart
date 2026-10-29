@@ -917,8 +917,10 @@ class _ToolsBookmarksScreenState extends ConsumerState<ToolsBookmarksScreen>
                                       ? 'مُحمّل ومتاح بدون إنترنت (${book.approxSizeMb.toStringAsFixed(0)} ميغابايت)'
                                       : (isDownloading
                                           ? (downloadProgress < 0
-                                              ? 'جارٍ التحميل...'
-                                              : 'جارٍ التحميل (${(downloadProgress * 100).toInt()}%)')
+                                              ? 'جارٍ التحميل والتهيئة...'
+                                              : (downloadProgress == 0.0
+                                                  ? 'جاري بدء التحميل...'
+                                                  : 'جارٍ التحميل (${(downloadProgress * 100).toInt()}%)'))
                                           : 'غير مُحمّل (~${book.approxSizeMb.toStringAsFixed(0)} ميغابايت)')),
                               style: TextStyle(
                                 fontSize: 11,
@@ -1005,12 +1007,21 @@ class _ToolsBookmarksScreenState extends ConsumerState<ToolsBookmarksScreen>
                               );
                               ref.read(packDownloadProgressProvider(book.id).notifier).state = null;
                               ref.invalidate(isPackDownloadedProvider(book.id));
+                              await ref.read(isPackDownloadedProvider(book.id).future);
                               ref.invalidate(tafseerStorageUsageProvider);
                               ref.invalidate(tafseerQueryProvider);
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('تم تحميل «${book.shortTitle}» بنجاح! 📖'),
+                                    content: Row(
+                                      children: [
+                                        const Icon(Icons.check_circle_rounded, color: Colors.amber, size: 20),
+                                        const SizedBox(width: 8),
+                                        Expanded(child: Text('تم تحميل «${book.shortTitle}» بنجاح! 📖')),
+                                      ],
+                                    ),
+                                    backgroundColor: const Color(0xFF1B5E46),
+                                    behavior: SnackBarBehavior.floating,
                                   ),
                                 );
                               }
@@ -1018,8 +1029,22 @@ class _ToolsBookmarksScreenState extends ConsumerState<ToolsBookmarksScreen>
                               ref.read(packDownloadProgressProvider(book.id).notifier).state = null;
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('تعذر تحميل التفسير: $e'),
+                                  const SnackBar(
+                                    content: Row(
+                                      children: [
+                                        Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                                        SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).',
+                                            style: TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    backgroundColor: Colors.redAccent,
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: Duration(seconds: 4),
                                   ),
                                 );
                               }

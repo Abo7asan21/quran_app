@@ -24,7 +24,15 @@ class TafseerPackManager {
   TafseerPackManager._internal();
 
   TafseerDatabaseHelper _bundledDbHelper = TafseerDatabaseHelper();
-  final Dio _dio = Dio();
+  late final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 60),
+      sendTimeout: const Duration(seconds: 20),
+      followRedirects: true,
+      maxRedirects: 5,
+    ),
+  );
   final Map<String, Database> _openedPacks = {};
   String? _packsDirPath;
 
@@ -101,20 +109,84 @@ class TafseerPackManager {
     }
   }
 
-  /// Downloads a modular pack via Dio with real-time percentage progress
+  /// Searches for an existing pack in the local development/tool directory
+  File? findLocalDevPackFile(String bookId) {
+    final candidatePaths = [
+      p.join('tool', 'packs', '$bookId.db'),
+      p.join(Directory.current.path, 'tool', 'packs', '$bookId.db'),
+      p.join(Directory.current.path, '..', 'tool', 'packs', '$bookId.db'),
+      p.normalize(p.join(Directory.current.path, '..', '..', 'tool', 'packs', '$bookId.db')),
+    ];
+    for (final path in candidatePaths) {
+      try {
+        final f = File(path);
+        if (f.existsSync() && f.lengthSync() > 1024) {
+          return f;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Copies a local pack from dev directory if present.
+  /// Returns true if copied successfully.
+  Future<bool> copyLocalDevPack(String bookId, {void Function(double progress)? onProgress}) async {
+    final devFile = findLocalDevPackFile(bookId);
+    if (devFile == null || !devFile.existsSync()) {
+      return false;
+    }
+    onProgress?.call(0.0);
+    final targetFile = await getPackFile(bookId);
+    _closePackConnection(bookId);
+    if (targetFile.existsSync()) {
+      targetFile.deleteSync();
+    }
+    devFile.copySync(targetFile.path);
+    onProgress?.call(1.0);
+    debugPrint('[TafseerPackManager] Copied local dev pack for $bookId (${targetFile.lengthSync()} bytes)');
+    return true;
+  }
+
+  /// Downloads a modular pack via Dio with real-time percentage progress.
+  /// In debug/test mode, if a local pack exists at `tool/packs/{book_id}.db`,
+  /// it is copied directly without waiting for network.
   Future<void> downloadPack(
     String bookId, {
     required void Function(double progress) onProgress,
     CancelToken? cancelToken,
     String? customUrl,
+    bool preferLocalDev = true,
   }) async {
     if (bookId == 'muyassar') {
       onProgress(1.0);
       return;
     }
 
-    final downloadUrl = customUrl ?? _defaultUrlTemplate.replaceAll('{book_id}', bookId);
     final targetFile = await getPackFile(bookId);
+
+    // 1. Direct local test fallback (for development / testing):
+    // If running in debug/test mode and the file already exists on PC at tool/packs/{book_id}.db,
+    // allow copying it directly to app_documents/packs/{book_id}.db to test offline reading UI immediately.
+    if (preferLocalDev && (kDebugMode || Platform.environment.containsKey('FLUTTER_TEST'))) {
+      final localDevFile = findLocalDevPackFile(bookId);
+      if (localDevFile != null && localDevFile.existsSync() && localDevFile.lengthSync() > 1024) {
+        debugPrint('[TafseerPackManager] Debug mode: copying local dev pack directly from ${localDevFile.path}');
+        onProgress(0.0);
+        await Future.delayed(const Duration(milliseconds: 50));
+        _closePackConnection(bookId);
+        if (targetFile.existsSync()) {
+          targetFile.deleteSync();
+        }
+        localDevFile.copySync(targetFile.path);
+        onProgress(1.0);
+        debugPrint('[TafseerPackManager] Successfully installed local dev pack $bookId (${targetFile.lengthSync()} bytes)');
+        return;
+      }
+    }
+
+    onProgress(0.0);
+
+    final downloadUrl = customUrl ?? _defaultUrlTemplate.replaceAll('{book_id}', bookId);
     final tempFile = File('${targetFile.path}.tmp');
 
     if (tempFile.existsSync()) {
@@ -160,15 +232,15 @@ class TafseerPackManager {
           tempFile.deleteSync();
         } catch (_) {}
       }
-      // Local development fallback: If tool/packs/$bookId.db exists on disk, copy it!
-      final localDevFile = File('tool/packs/$bookId.db');
-      if (localDevFile.existsSync()) {
-        debugPrint('[TafseerPackManager] Local dev fallback: copying from tool/packs/$bookId.db');
+      // Local development fallback: If network failed (e.g. 404 on Firebase) and local dev pack exists
+      final localDevFile = findLocalDevPackFile(bookId);
+      if (localDevFile != null && localDevFile.existsSync() && localDevFile.lengthSync() > 1024) {
+        debugPrint('[TafseerPackManager] Network failed ($e), falling back to local dev pack at ${localDevFile.path}');
         _closePackConnection(bookId);
         if (targetFile.existsSync()) {
           targetFile.deleteSync();
         }
-        localDevFile.copySync(targetFile.path);
+        await localDevFile.copy(targetFile.path);
         onProgress(1.0);
         return;
       }

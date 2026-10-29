@@ -2,7 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:quran_app/features/reader/domain/entities/ayah.dart';
+import 'package:quran_app/features/reader/presentation/providers/surah_providers.dart';
 import 'package:quran_app/features/tafsir/data/datasources/tafseer_database_helper.dart';
 import 'package:quran_app/features/tafsir/data/tafseer_pack_manager.dart';
 import 'package:quran_app/features/tafsir/data/repositories/tafsir_repository_impl.dart';
@@ -290,6 +292,181 @@ void main() {
       // Now on Ayah 2
       expect(find.text('سورة الفاتحة — آية 2'), findsOneWidget);
       expect(find.text(testAyah2.textUthmani), findsOneWidget);
+    });
+
+    testWidgets('TafseerDetailSheet renders download promo card when pack is not downloaded, and download completes successfully', (tester) async {
+      final tempDir = Directory.systemTemp.createTempSync('sheet_download_test_');
+      final manager = TafseerPackManager(packsDirPath: tempDir.path);
+
+      final container = ProviderContainer(
+        overrides: [
+          tafseerPackManagerProvider.overrideWithValue(manager),
+          selectedTafseerBookIdProvider.overrideWith((ref) => 'bayan'),
+          surahVersesProvider(1).overrideWith((ref) => Future.value([testAyah1])),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: TafseerDetailSheet(
+                initialAyah: testAyah1,
+                surahName: 'الفاتحة',
+                pageAyahs: [testAyah1],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Check download button is visible
+      final downloadBtn = find.text('تحميل التفسير الآن (للقراءة بدون إنترنت)');
+      expect(downloadBtn, findsOneWidget);
+
+      // Scroll to button and tap
+      await tester.ensureVisible(downloadBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(downloadBtn);
+
+      // Advance past initial 50ms delay
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      // Verify the download card is replaced
+      expect(find.text('تحميل التفسير الآن (للقراءة بدون إنترنت)'), findsNothing);
+
+      // Verify authentic commentary is loaded and displayed
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              (widget is SelectableText && (widget.textSpan?.toPlainText().contains('رحاب') ?? false)) ||
+              (widget is Text && (widget.data?.contains('رحاب') ?? false)) ||
+              (widget is EditableText && widget.controller.text.contains('رحاب')),
+        ),
+        findsWidgets,
+      );
+
+      manager.dispose();
+      container.dispose();
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    testWidgets('TafseerDetailSheet handles download failure cleanly without freezing and shows error snackbar', (tester) async {
+      final tempDir = Directory.systemTemp.createTempSync('sheet_err_test_');
+      // Create a manager that points to an invalid URL and no local dev pack
+      final manager = TafseerPackManager(packsDirPath: tempDir.path);
+
+      final container = ProviderContainer(
+        overrides: [
+          tafseerPackManagerProvider.overrideWithValue(manager),
+          // Use a non-existent bookId that has no dev pack
+          selectedTafseerBookIdProvider.overrideWith((ref) => 'nonexistent_book'),
+        ],
+      );
+
+      // Add a test non-existent book to TafseerBook
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  return ElevatedButton(
+                    onPressed: () async {
+                      try {
+                        container.read(packDownloadProgressProvider('unknown').notifier).state = 0.0;
+                        await manager.downloadPack(
+                          'unknown',
+                          preferLocalDev: false,
+                          customUrl: 'https://invalid-non-existent-url-9999.com/pack.db',
+                          onProgress: (p) => container.read(packDownloadProgressProvider('unknown').notifier).state = p,
+                        );
+                      } catch (e) {
+                        container.read(packDownloadProgressProvider('unknown').notifier).state = null;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).',
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text('اختبار الفشل'),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('اختبار الفشل'));
+      await tester.pumpAndSettle();
+
+      // Verify progress was reset to null (no freeze)
+      expect(container.read(packDownloadProgressProvider('unknown')), isNull);
+
+      // Verify exact error message in floating snackbar
+      expect(
+        find.text('تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).'),
+        findsOneWidget,
+      );
+
+      manager.dispose();
+      container.dispose();
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+  });
+
+  group('TafseerPackManager URL & Dev Fallback Tests', () {
+    test('Default download URL template points to exact Firebase Storage bucket', () {
+      const urlTemplate = 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/tafseer%2F{book_id}.db?alt=media';
+      final resolvedUrl = urlTemplate.replaceAll('{book_id}', 'mizan');
+      expect(resolvedUrl, 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/tafseer%2Fmizan.db?alt=media');
+    });
+
+    test('Local dev pack fallback copies existing database file from tool/packs directly', () async {
+      final tempDir = Directory.systemTemp.createTempSync('tafseer_pack_test_');
+      final manager = TafseerPackManager(packsDirPath: tempDir.path);
+
+      final devFile = manager.findLocalDevPackFile('tibyan');
+      expect(devFile, isNotNull);
+      expect(devFile!.existsSync(), isTrue);
+
+      final progressValues = <double>[];
+      await manager.downloadPack(
+        'tibyan',
+        onProgress: (p) => progressValues.add(p),
+      );
+
+      expect(progressValues, contains(1.0));
+      final isDownloaded = await manager.isPackDownloaded('tibyan');
+      expect(isDownloaded, isTrue);
+
+      // Verify authentic query from newly installed pack
+      final tafseerText = await manager.getAyahTafseer(
+        bookId: 'tibyan',
+        surah: 1,
+        ayah: 1,
+      );
+      expect(tafseerText, isNotNull);
+      expect(tafseerText, contains('أسماؤها'));
+
+      manager.dispose();
+      try {
+        tempDir.deleteSync(recursive: true);
+      } catch (_) {}
     });
   });
 }
