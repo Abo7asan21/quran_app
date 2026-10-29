@@ -225,22 +225,22 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
       if (mounted) {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
-                Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
-                SizedBox(width: 8),
+                const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).',
-                    style: TextStyle(fontSize: 13),
+                    'تعذر تحميل التفسير: $e\n(تأكد من وجود الملف في Firebase Storage مجلد Tafseer أو تحقق من الإنترنت)',
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ),
               ],
             ),
             backgroundColor: Colors.redAccent,
             behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 4),
+            duration: const Duration(seconds: 5),
           ),
         );
       }

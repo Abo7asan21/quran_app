@@ -431,9 +431,9 @@ void main() {
 
   group('TafseerPackManager URL & Dev Fallback Tests', () {
     test('Default download URL template points to exact Firebase Storage bucket', () {
-      const urlTemplate = 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/tafseer%2F{book_id}.db?alt=media';
+      const urlTemplate = 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/Tafseer%2F{book_id}.db?alt=media';
       final resolvedUrl = urlTemplate.replaceAll('{book_id}', 'mizan');
-      expect(resolvedUrl, 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/tafseer%2Fmizan.db?alt=media');
+      expect(resolvedUrl, 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/Tafseer%2Fmizan.db?alt=media');
     });
 
     test('Local dev pack fallback copies existing database file from tool/packs directly', () async {

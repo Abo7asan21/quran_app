@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -41,9 +42,29 @@ class TafseerPackManager {
     _packsDirPath = path;
   }
 
-  /// Default Firebase Storage URL template for downloadable tafseer packs
+  /// Default Firebase Storage URL template for downloadable tafseer packs (capitalized folder)
   static const String _defaultUrlTemplate =
-      'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/tafseer%2F{book_id}.db?alt=media';
+      'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/Tafseer%2F{book_id}.db?alt=media';
+
+  /// Resolves the authentic Firebase Storage download URL for a given pack.
+  /// Prioritizes the capitalized folder `Tafseer/{book_id}.db`.
+  Future<String> resolveDownloadUrl(String bookId) async {
+    // Must match Firebase Storage folder: 'Tafseer/'
+    try {
+      final ref = FirebaseStorage.instance.ref('Tafseer/$bookId.db');
+      return await ref.getDownloadURL();
+    } catch (e) {
+      debugPrint('[TafseerPackManager] FirebaseStorage ref Tafseer/$bookId.db failed: $e, checking fallback...');
+      try {
+        // Fallback check for lowercase if ever needed
+        final fallbackRef = FirebaseStorage.instance.ref('tafseer/$bookId.db');
+        return await fallbackRef.getDownloadURL();
+      } catch (fallbackError) {
+        debugPrint('[TafseerPackManager] FirebaseStorage fallback failed: $fallbackError, using direct REST URL template');
+        return _defaultUrlTemplate.replaceAll('{book_id}', bookId);
+      }
+    }
+  }
 
   /// Resolves the absolute directory path where packs are stored
   Future<String> getPacksDirPath() async {
@@ -58,10 +79,16 @@ class TafseerPackManager {
     return path;
   }
 
+  /// Returns the local file path string for a given book's pack
+  Future<String> getPackFilePath(String bookId) async {
+    final dir = await getPacksDirPath();
+    return p.join(dir, '$bookId.db');
+  }
+
   /// Returns the local file handle for a given book's pack
   Future<File> getPackFile(String bookId) async {
-    final dir = await getPacksDirPath();
-    return File(p.join(dir, '$bookId.db'));
+    final savePath = await getPackFilePath(bookId);
+    return File(savePath);
   }
 
   /// Synchronously checks if a pack file exists (if packsDirPath is already resolved)
@@ -136,7 +163,12 @@ class TafseerPackManager {
       return false;
     }
     onProgress?.call(0.0);
-    final targetFile = await getPackFile(bookId);
+    final savePath = await getPackFilePath(bookId);
+    final dir = Directory(p.dirname(savePath));
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+    final targetFile = File(savePath);
     _closePackConnection(bookId);
     if (targetFile.existsSync()) {
       targetFile.deleteSync();
@@ -162,7 +194,12 @@ class TafseerPackManager {
       return;
     }
 
-    final targetFile = await getPackFile(bookId);
+    final savePath = await getPackFilePath(bookId);
+    final dir = Directory(p.dirname(savePath));
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+    final targetFile = File(savePath);
 
     // 1. Direct local test fallback (for development / testing):
     // If running in debug/test mode and the file already exists on PC at tool/packs/{book_id}.db,
@@ -186,7 +223,7 @@ class TafseerPackManager {
 
     onProgress(0.0);
 
-    final downloadUrl = customUrl ?? _defaultUrlTemplate.replaceAll('{book_id}', bookId);
+    final downloadUrl = customUrl ?? await resolveDownloadUrl(bookId);
     final tempFile = File('${targetFile.path}.tmp');
 
     if (tempFile.existsSync()) {
@@ -377,5 +414,6 @@ class TafseerPackManager {
       } catch (_) {}
     }
     _openedPacks.clear();
+    _packsDirPath = null;
   }
 }
