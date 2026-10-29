@@ -93,59 +93,66 @@ class HomeDashboardScreen extends ConsumerWidget {
           // Greeting & Hijri / Gregorian Date Banner
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'السلام عليكم ورحمة الله',
-                      style: TextStyle(
-                        fontSize: 14.0,
-                        color: theme.textSecondary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'السلام عليكم ورحمة الله',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.0,
+                          color: theme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4.0),
+                      Text(
+                        formattedDate,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15.0,
+                          fontWeight: FontWeight.w600,
+                          color: theme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Clickable Hijri Date Badge (Taqweem Al-Hadee)
+                InkWell(
+                  onTap: () => context.push('/calendar'),
+                  borderRadius: BorderRadius.circular(8.0),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5.0),
+                    decoration: BoxDecoration(
+                      color: theme.goldAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8.0),
+                      border: Border.all(
+                        color: theme.goldAccent.withValues(alpha: 0.35),
+                        width: 0.8,
                       ),
                     ),
-                    // Clickable Hijri Date Badge (Taqweem Al-Hadee)
-                    InkWell(
-                      onTap: () => context.push('/calendar'),
-                      borderRadius: BorderRadius.circular(8.0),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-                        decoration: BoxDecoration(
-                          color: theme.goldAccent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8.0),
-                          border: Border.all(
-                            color: theme.goldAccent.withValues(alpha: 0.35),
-                            width: 0.8,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.calendar_month_rounded, size: 14, color: theme.goldAccent),
+                        const SizedBox(width: 5),
+                        Text(
+                          todayHijri.formatShort(),
+                          style: TextStyle(
+                            fontSize: 12.0,
+                            fontWeight: FontWeight.bold,
+                            color: theme.goldAccent,
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.calendar_month_rounded, size: 14, color: theme.goldAccent),
-                            const SizedBox(width: 5),
-                            Text(
-                              todayHijri.formatShort(),
-                              style: TextStyle(
-                                fontSize: 12.0,
-                                fontWeight: FontWeight.bold,
-                                color: theme.goldAccent,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 4.0),
-                Text(
-                  formattedDate,
-                  style: TextStyle(
-                    fontSize: 15.0,
-                    fontWeight: FontWeight.w600,
-                    color: theme.textPrimary,
                   ),
                 ),
               ],

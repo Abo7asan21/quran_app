@@ -1,9 +1,9 @@
 enum MushafReadingMode {
-  /// Real, interactive Quran text organized by Mushaf page boundaries (pages 1-604)
-  decoratedText,
-
   /// Original Madinah Mushaf page images with zoom, pan, and interactive ayah selection
   madinahPages,
+
+  /// Real, interactive Quran text organized by Mushaf page boundaries (pages 1-604)
+  decoratedText,
 
   /// Full-surah vertically scrollable reading area
   fullSurah,

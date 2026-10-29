@@ -196,7 +196,7 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
       await ref.read(isPackDownloadedProvider(book.id).future);
       ref.invalidate(tafseerStorageUsageProvider);
       ref.invalidate(tafseerQueryProvider);
-      ref.refresh(
+      ref.invalidate(
         tafseerQueryProvider((
           bookId: book.id,
           surah: _currentAyah.surahNumber,

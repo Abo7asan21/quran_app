@@ -79,13 +79,18 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
       backgroundColor: theme.backgroundColor,
       endDrawer: const IslamicDrawer(),
       appBar: AppBar(
-        title: const Text('فهرس السور والبحث'),
+        title: const Text(
+          'فهرس السور',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.0),
+        ),
         centerTitle: true,
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 6.0),
         actions: [
           // Theme Switcher Menu Button
           PopupMenuButton<AppThemeMode>(
-            icon: Icon(Icons.palette_outlined, color: theme.textPrimary),
+            icon: Icon(Icons.palette_outlined, color: theme.textPrimary, size: 21),
             tooltip: 'المظهر',
+            padding: EdgeInsets.zero,
             initialValue: activeThemeMode,
             onSelected: (mode) {
               ref.read(themeModeProvider.notifier).setThemeMode(mode);
@@ -112,7 +117,9 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
 
           // Button to open Full Mushaf Screen (604 pages)
           IconButton(
-            icon: Icon(Icons.auto_stories_rounded, color: theme.goldAccent),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4.0),
+            icon: Icon(Icons.auto_stories_rounded, color: theme.goldAccent, size: 22),
             tooltip: 'فتح المصحف الشريف (604 صفحة)',
             onPressed: () => context.push('/reader'),
           ),
@@ -120,7 +127,9 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
           // Menu Button (☰) to open Islamic Drawer
           Builder(
             builder: (ctx) => IconButton(
-              icon: Icon(Icons.menu_rounded, color: theme.goldAccent),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4.0),
+              icon: Icon(Icons.menu_rounded, color: theme.goldAccent, size: 22),
               tooltip: 'الحقيبة الإسلامية الشاملة',
               onPressed: () {
                 Scaffold.of(ctx).openEndDrawer();

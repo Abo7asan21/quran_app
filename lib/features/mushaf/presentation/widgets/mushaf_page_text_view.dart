@@ -77,11 +77,13 @@ class MushafPageTextView extends ConsumerWidget {
                         surahNumber: surahNum,
                         surahName: surahName,
                       ),
-                      MushafBasmalaWidget(
-                        surahNumber: surahNum,
-                        fontSize: (settings.fontSize * 0.85).clamp(20.0, 34.0),
-                      ),
-                      const SizedBox(height: 8.0),
+                      if (MushafBasmalaWidget.shouldShowForSurah(surahNum)) ...[
+                        MushafBasmalaWidget(
+                          surahNumber: surahNum,
+                          fontSize: (settings.fontSize * 0.85).clamp(20.0, 32.0),
+                        ),
+                        const SizedBox(height: 6.0),
+                      ],
                     ],
 
                     // Verses rendering: Continuous text vs Separate line mode
@@ -189,7 +191,7 @@ class MushafPageTextView extends ConsumerWidget {
             onTap: () => onAyahTap(ayah),
             child: AyahOrnamentWidget(
               ayahNumber: ayah.ayahNumber,
-              size: (settings.fontSize * 1.25).clamp(28.0, 48.0),
+              size: (settings.fontSize * 0.95).clamp(22.0, 32.0),
               numberColor: isPlaying ? Colors.amberAccent : theme.goldAccent,
             ),
           ),
@@ -203,7 +205,7 @@ class MushafPageTextView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SelectableText.rich(
+        Text.rich(
           TextSpan(children: textSpans),
           textAlign: TextAlign.justify,
           textDirection: TextDirection.rtl,

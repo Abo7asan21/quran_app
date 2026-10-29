@@ -233,13 +233,13 @@ void main() {
 
     test('Saves and loads MushafReadingSettings reliably', () async {
       final initial = await repo.loadSettings();
-      expect(initial.readingMode, equals(MushafReadingMode.decoratedText));
+      expect(initial.readingMode, equals(MushafReadingMode.madinahPages));
       expect(initial.isContinuousText, isTrue);
 
       final updated = initial.copyWith(
         fontSize: 32.0,
         isContinuousText: false,
-        readingMode: MushafReadingMode.madinahPages,
+        readingMode: MushafReadingMode.decoratedText,
         keepScreenAwake: true,
       );
 
@@ -249,7 +249,7 @@ void main() {
       final reloaded = await repo.loadSettings();
       expect(reloaded.fontSize, equals(32.0));
       expect(reloaded.isContinuousText, isFalse);
-      expect(reloaded.readingMode, equals(MushafReadingMode.madinahPages));
+      expect(reloaded.readingMode, equals(MushafReadingMode.decoratedText));
       expect(reloaded.keepScreenAwake, isTrue);
     });
 

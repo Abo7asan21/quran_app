@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:quran_app/features/reader/domain/entities/ayah.dart';
 import 'package:quran_app/features/reader/presentation/providers/surah_providers.dart';
 import 'package:quran_app/features/tafsir/data/datasources/tafseer_database_helper.dart';

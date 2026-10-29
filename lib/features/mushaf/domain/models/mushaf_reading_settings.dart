@@ -16,7 +16,7 @@ class MushafReadingSettings {
   final int? stoppedHerePage;
 
   const MushafReadingSettings({
-    this.readingMode = MushafReadingMode.decoratedText,
+    this.readingMode = MushafReadingMode.madinahPages,
     this.isContinuousText = true,
     this.fontSize = 28.0,
     this.showTranslation = false,

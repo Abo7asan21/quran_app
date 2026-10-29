@@ -55,11 +55,14 @@ class _ToolsBookmarksScreenState extends ConsumerState<ToolsBookmarksScreen>
         centerTitle: true,
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
           indicatorColor: theme.goldAccent,
           indicatorWeight: 3.0,
           labelColor: theme.goldAccent,
           unselectedLabelColor: theme.textSecondary,
           labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.0),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 16.0),
           tabs: const [
             Tab(
               icon: Icon(Icons.bookmark_rounded, size: 20),
@@ -456,14 +459,18 @@ class _ToolsBookmarksScreenState extends ConsumerState<ToolsBookmarksScreen>
           ),
           const SizedBox(height: 8.0),
           Container(
-            padding: const EdgeInsets.all(12.0),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 12.0),
             decoration: BoxDecoration(
               color: theme.cardColor,
               borderRadius: BorderRadius.circular(16.0),
               border: Border.all(color: theme.borderColor),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            child: Wrap(
+              spacing: 8.0,
+              runSpacing: 8.0,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _buildThemeChip(context, 'فاتح ☀️', AppThemeMode.light, currentThemeMode),
                 _buildThemeChip(context, 'سيبيا 📜', AppThemeMode.sepia, currentThemeMode),

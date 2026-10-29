@@ -19,19 +19,19 @@ class SurahHeaderFrameWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
+      margin: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 4.0),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             maxWidth: 600.0,
-            maxHeight: 140.0,
+            maxHeight: 110.0,
           ),
           child: AspectRatio(
-            aspectRatio: 1376 / 768,
+            aspectRatio: 1289 / 538,
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // 1. The exact supplied surah-title frame asset (preserving proportions & colors)
+                // 1. The exact cropped surah-title frame asset (tight bounding box)
                 Image.asset(
                   'assets/images/mushaf/surah_title_frame.png',
                   fit: BoxFit.contain,
@@ -41,8 +41,8 @@ class SurahHeaderFrameWidget extends StatelessWidget {
 
                 // 2. Surah name in crisp white inside the central black area
                 FractionallySizedBox(
-                  widthFactor: 0.44, // Perfectly sized inside the central plaque without covering sides
-                  heightFactor: 0.42,
+                  widthFactor: 0.46, // Perfectly sized inside the central plaque without covering sides
+                  heightFactor: 0.58,
                   child: Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -51,9 +51,9 @@ class SurahHeaderFrameWidget extends StatelessWidget {
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
                         style: AppTypography.tafsirStyle(
-                          fontSize: 26.0,
+                          fontSize: 24.0,
                           color: Colors.white,
-                          height: 1.2,
+                          height: 1.1,
                         ).copyWith(
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.5,

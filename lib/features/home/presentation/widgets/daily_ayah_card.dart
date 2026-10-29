@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../core/design_system/app_typography.dart';
+import '../../../../core/utils/quran_text_cleaner.dart';
 import '../providers/home_providers.dart';
 
 class DailyAyahCard extends ConsumerWidget {
@@ -66,8 +67,8 @@ class DailyAyahCard extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12.0),
                     ),
                     child: Text(
-                      '${data.ayah.textUthmani}${data.ayah.ayahEndSymbol}',
-                      textAlign: TextAlign.right,
+                      '${QuranTextCleaner.formatVerseText(surahNumber: data.ayah.surahNumber, ayahNumber: data.ayah.ayahNumber, text: data.ayah.textUthmani)}${data.ayah.ayahEndSymbol}',
+                      textAlign: TextAlign.center,
                       textDirection: TextDirection.rtl,
                       style: AppTypography.uthmaniStyle(
                         fontSize: 22.0,

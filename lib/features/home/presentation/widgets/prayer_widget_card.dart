@@ -44,42 +44,45 @@ class PrayerWidgetCard extends ConsumerWidget {
               children: [
                 // Top Header Row
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: theme.goldAccent.withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.mosque_rounded, color: theme.goldAccent, size: 20),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'مواقيت الصلاة والقِبلة',
-                          style: TextStyle(
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.bold,
-                            color: theme.textPrimary,
-                          ),
-                        ),
-                      ],
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: theme.goldAccent.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.mosque_rounded, color: theme.goldAccent, size: 18),
                     ),
-                    Row(
-                      children: [
-                        Icon(Icons.location_on_rounded, color: theme.goldAccent, size: 14),
-                        const SizedBox(width: 4),
-                        Text(
-                          cityName,
-                          style: TextStyle(
-                            fontSize: 12.0,
-                            color: theme.textSecondary,
-                            fontWeight: FontWeight.bold,
+                    const SizedBox(width: 8),
+                    Text(
+                      'مواقيت الصلاة والقِبلة',
+                      style: TextStyle(
+                        fontSize: 15.0,
+                        fontWeight: FontWeight.bold,
+                        color: theme.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.location_on_rounded, color: theme.goldAccent, size: 14),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              cityName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                color: theme.textSecondary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
