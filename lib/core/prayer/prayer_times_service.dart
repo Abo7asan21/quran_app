@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:adhan/adhan.dart';
 import 'prayer_time_item.dart';
 
@@ -56,9 +57,21 @@ class PrayerTimesService {
     ];
   }
 
+  /// Calculates True Qibla Bearing ($Q$) from user coordinates to Kaaba (lat: 21.4225, lon: 39.8262)
+  /// using spherical trigonometry.
+  static double calculateQibla(double lat, double lon) {
+    final phi1 = lat * (math.pi / 180.0);
+    final phi2 = 21.4225 * (math.pi / 180.0);
+    final deltaLambda = (39.8262 - lon) * (math.pi / 180.0);
+
+    final y = math.sin(deltaLambda);
+    final x = math.cos(phi1) * math.tan(phi2) - math.sin(phi1) * math.cos(deltaLambda);
+    final qiblaRad = math.atan2(y, x);
+    return (qiblaRad * (180.0 / math.pi) + 360.0) % 360.0;
+  }
+
   /// Calculates Qibla direction angle from given coordinates to Kaaba (21.4225° N, 39.8262° E).
   static double getQiblaDirection(double latitude, double longitude) {
-    final coordinates = Coordinates(latitude, longitude);
-    return Qibla(coordinates).direction;
+    return calculateQibla(latitude, longitude);
   }
 }

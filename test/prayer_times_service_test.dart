@@ -100,5 +100,57 @@ void main() {
       expect(qiblaBearing, greaterThan(0));
       expect(qiblaBearing, lessThan(360));
     });
+
+    test('calculateQibla matches astronomical formula for Nuwaidrat (lat: 26.13, lon: 50.60)', () {
+      final nuwaidratBearing = PrayerTimesService.calculateQibla(26.13, 50.60);
+      // Bearing from Nuwaidrat to Kaaba is ~246.7°
+      expect(nuwaidratBearing, closeTo(246.7, 0.2));
+    });
+
+    test('Angular difference and strict alignment condition (diff.abs <= 3.0)', () {
+      const qiblaBearing = 246.7;
+
+      double computeDiff(double heading) {
+        double diff = (qiblaBearing - heading + 360.0) % 360.0;
+        if (diff > 180.0) diff -= 360.0;
+        return diff;
+      }
+
+      // Exactly aligned
+      final diffExact = computeDiff(246.7);
+      expect(diffExact, equals(0.0));
+      expect(diffExact.abs() <= 3.0, isTrue);
+
+      // Within 3 degrees clockwise
+      final diffClose1 = computeDiff(244.7);
+      expect(diffClose1, closeTo(2.0, 0.01));
+      expect(diffClose1.abs() <= 3.0, isTrue);
+
+      // Within 3 degrees counter-clockwise
+      final diffClose2 = computeDiff(249.0);
+      expect(diffClose2, closeTo(-2.3, 0.01));
+      expect(diffClose2.abs() <= 3.0, isTrue);
+
+      // Boundary: 3.0 degrees
+      final diffBound = computeDiff(243.7);
+      expect(diffBound, closeTo(3.0, 0.01));
+      expect(diffBound.abs() <= 3.0, isTrue);
+
+      // Outside boundary: 4 degrees
+      final diffOut = computeDiff(241.0);
+      expect(diffOut, closeTo(5.7, 0.01));
+      expect(diffOut.abs() <= 3.0, isFalse);
+
+      // Wrap-around across 0/360
+      const northBearing = 1.0;
+      double computeNorthDiff(double heading) {
+        double diff = (northBearing - heading + 360.0) % 360.0;
+        if (diff > 180.0) diff -= 360.0;
+        return diff;
+      }
+      final diffWrap = computeNorthDiff(359.0);
+      expect(diffWrap, equals(2.0));
+      expect(diffWrap.abs() <= 3.0, isTrue);
+    });
   });
 }
