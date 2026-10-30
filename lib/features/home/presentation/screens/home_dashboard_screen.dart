@@ -175,7 +175,7 @@ class HomeDashboardScreen extends ConsumerWidget {
 
               // Adaptive Layout: 2 Columns on Tablet / Desktop vs 1 Column on Phone
               if (context.isTablet) ...[
-                const Row(
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Column 1: Continue Reading + Next Prayer
@@ -183,19 +183,19 @@ class HomeDashboardScreen extends ConsumerWidget {
                       flex: 5,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
+                        children: const [
                           ContinueReadingCard(),
                           PrayerWidgetCard(),
                         ],
                       ),
                     ),
-                    SizedBox(width: 8.0),
+                    const SizedBox(width: 8.0),
                     // Column 2: Khatma + Daily Ayah + Reels + Stats
                     Expanded(
                       flex: 5,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
+                        children: const [
                           DailyAyahCard(),
                           KhatmaTrackerCard(),
                           ReelsShortcutCard(),
