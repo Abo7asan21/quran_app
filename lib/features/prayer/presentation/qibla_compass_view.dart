@@ -470,13 +470,13 @@ class CompassDialPainter extends CustomPainter {
 
     // 1. Dark authentic disc background
     final bgPaint = Paint()
-      ..shader = RadialGradient(
-        colors: const [
+      ..shader = const RadialGradient(
+        colors: [
           Color(0xFF222831),
           Color(0xFF181C22),
           Color(0xFF0F1216),
         ],
-        stops: const [0.0, 0.7, 1.0],
+        stops: [0.0, 0.7, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     canvas.drawCircle(center, radius - 2, bgPaint);
 

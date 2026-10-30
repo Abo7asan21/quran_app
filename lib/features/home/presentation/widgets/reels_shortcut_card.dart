@@ -54,7 +54,10 @@ class ReelsShortcutCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6.0,
+                        runSpacing: 4.0,
                         children: [
                           Text(
                             'ريلز التلاوات القرآنية',
@@ -64,7 +67,6 @@ class ReelsShortcutCard extends StatelessWidget {
                               color: theme.textPrimary,
                             ),
                           ),
-                          const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(

@@ -47,7 +47,7 @@ void main() {
       // Verify Deep Islamic Teal app bar and search icon
       expect(find.byIcon(Icons.search_rounded), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget);
-      expect(find.byType(MushafPageImageView), findsOneWidget);
+      expect(find.byType(MushafPageImageView), findsWidgets);
     });
 
     test('Reading mode extension labels are correct', () {

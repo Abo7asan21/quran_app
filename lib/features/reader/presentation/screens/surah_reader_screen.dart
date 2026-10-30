@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../core/design_system/app_typography.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../audio/presentation/providers/audio_player_notifier.dart';
 import '../../../audio/presentation/widgets/surah_download_button.dart';
 import '../../domain/entities/surah.dart';
@@ -65,12 +66,15 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
 
   void _showAudioModeSelectionSheet(BuildContext context, Surah surah) {
     final theme = context.quranTheme;
+    final isTablet = context.isTablet;
 
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       backgroundColor: theme.surfaceColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: isTablet
+            ? BorderRadius.circular(24.0)
+            : const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
         return Padding(
@@ -79,6 +83,18 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!isTablet)
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 16.0),
+                    width: 40.0,
+                    height: 4.0,
+                    decoration: BoxDecoration(
+                      color: theme.textSecondary.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2.0),
+                    ),
+                  ),
+                ),
               Text(
                 'اختر طريقة استماع سورة ${surah.nameArabic}',
                 style: TextStyle(
@@ -182,7 +198,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
             icon: Icon(Icons.tune_outlined, color: theme.textPrimary),
             tooltip: 'إعدادات القراءة',
             onPressed: () {
-              showModalBottomSheet(
+              showAdaptiveModal(
                 context: context,
                 backgroundColor: Colors.transparent,
                 isScrollControlled: true,
@@ -207,27 +223,30 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
             return MushafPageView(initialPage: surah.pageNumber);
           }
 
-          return Column(
-            children: [
-              Expanded(
-                child: versesAsync.when(
-                  data: (verses) {
-                    _scrollToInitialAyah(verses.length);
+          return SafeArea(
+            child: ResponsiveContainer(
+              maxWidth: 900.0,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: versesAsync.when(
+                      data: (verses) {
+                        _scrollToInitialAyah(verses.length);
 
-                    return ListView.builder(
-                      controller: _scrollController,
-                      itemCount: verses.length + 2, // 0: Surah Header, 1: Basmalah, 2..: Ayahs
-                      padding: const EdgeInsets.only(bottom: 24.0),
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          // Surah Ornamental Header Banner
-                          return Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
-                            padding: const EdgeInsets.all(18.0),
-                            decoration: BoxDecoration(
-                              color: theme.surfaceColor,
-                              borderRadius: BorderRadius.circular(16.0),
+                        return ListView.builder(
+                          controller: _scrollController,
+                          itemCount: verses.length + 2, // 0: Surah Header, 1: Basmalah, 2..: Ayahs
+                          padding: const EdgeInsets.only(bottom: 24.0),
+                          itemBuilder: (context, index) {
+                            if (index == 0) {
+                              // Surah Ornamental Header Banner
+                              return Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
+                                padding: const EdgeInsets.all(18.0),
+                                decoration: BoxDecoration(
+                                  color: theme.surfaceColor,
+                                  borderRadius: BorderRadius.circular(16.0),
                               border: Border.all(
                                 color: theme.goldAccent.withValues(alpha: 0.3),
                                 width: 1.0,
@@ -334,8 +353,10 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                 ),
               ),
             ],
-          );
-        },
+          ),
+        ),
+      );
+    },
         loading: () => Center(
           child: CircularProgressIndicator(color: theme.goldAccent),
         ),

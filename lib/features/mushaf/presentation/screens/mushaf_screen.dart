@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../library/presentation/providers/bookmark_providers.dart';
 import '../../../reader/domain/entities/ayah.dart';
 import '../../../reader/presentation/providers/surah_providers.dart';
@@ -39,6 +40,7 @@ class MushafScreen extends ConsumerStatefulWidget {
 
 class _MushafScreenState extends ConsumerState<MushafScreen> {
   late PageController _pageController;
+  late PageController _spreadPageController;
   late int _currentPage;
   int _currentSurah = 1;
   bool _isInit = false;
@@ -50,6 +52,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     _currentPage = (widget.initialPage ?? 1).clamp(1, 604);
     _currentSurah = (widget.initialSurah ?? 1).clamp(1, 114);
     _pageController = PageController(initialPage: _currentPage - 1);
+    _spreadPageController = PageController(initialPage: (_currentPage - 1) ~/ 2);
 
     // If initial ayah is specified, briefly highlight it
     if (widget.initialSurah != null && widget.initialAyah != null) {
@@ -79,6 +82,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
             _currentSurah = settings.lastReadSurah;
           });
           _pageController.jumpToPage(_currentPage - 1);
+          _spreadPageController.jumpToPage((_currentPage - 1) ~/ 2);
         }
       }
     }
@@ -87,6 +91,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   @override
   void dispose() {
     _pageController.dispose();
+    _spreadPageController.dispose();
     super.dispose();
   }
 
@@ -96,8 +101,28 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       _currentPage = pageNum;
     });
     ref.read(mushafCurrentPageProvider.notifier).state = pageNum;
+    if (_spreadPageController.hasClients) {
+      _spreadPageController.jumpToPage((pageNum - 1) ~/ 2);
+    }
 
     // Auto save last visited page
+    ref.read(mushafSettingsProvider.notifier).updateLastRead(
+          page: pageNum,
+          surah: _currentSurah,
+          ayah: 1,
+        );
+  }
+
+  void _onSpreadPageChanged(int spreadIndex) {
+    final pageNum = (spreadIndex * 2 + 1).clamp(1, 604);
+    setState(() {
+      _currentPage = pageNum;
+    });
+    ref.read(mushafCurrentPageProvider.notifier).state = pageNum;
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(pageNum - 1);
+    }
+
     ref.read(mushafSettingsProvider.notifier).updateLastRead(
           page: pageNum,
           surah: _currentSurah,
@@ -111,7 +136,12 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       _currentPage = clamped;
     });
     ref.read(mushafCurrentPageProvider.notifier).state = clamped;
-    _pageController.jumpToPage(clamped - 1);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(clamped - 1);
+    }
+    if (_spreadPageController.hasClients) {
+      _spreadPageController.jumpToPage((clamped - 1) ~/ 2);
+    }
 
     ref.read(mushafSettingsProvider.notifier).updateLastRead(
           page: clamped,
@@ -127,7 +157,12 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       _currentPage = clampedPage;
     });
     ref.read(mushafCurrentPageProvider.notifier).state = clampedPage;
-    _pageController.jumpToPage(clampedPage - 1);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(clampedPage - 1);
+    }
+    if (_spreadPageController.hasClients) {
+      _spreadPageController.jumpToPage((clampedPage - 1) ~/ 2);
+    }
 
     // Highlight target verse
     ref.read(highlightedAyahKeyProvider.notifier).state = (surah, ayah);
@@ -154,7 +189,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       error: (_, __) => '${ayah.surahNumber}',
     );
 
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -178,7 +213,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       error: (_, __) => '${ayah.surahNumber}',
     );
 
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -213,7 +248,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _openTafsirSheet(Ayah ayah, String surahName, [List<Ayah>? pageAyahs]) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -226,7 +261,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _openNotesEditor(Ayah ayah, String surahName) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -238,7 +273,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _openRangePlaybackSheet(Ayah ayah, String surahName) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -251,7 +286,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _openIndexAndSearchSheet() {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -263,7 +298,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _openReadingSettingsSheet() {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -284,7 +319,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _openMicrophoneSheet() {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -320,6 +355,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     final theme = context.quranTheme;
     final settings = ref.watch(mushafSettingsProvider);
     final isMadinahMode = settings.readingMode == MushafReadingMode.madinahPages;
+    final isTwoPageSpread = settings.isTwoPageDisplay ||
+        (context.isLandscape && (context.isTablet || context.screenWidth >= 720));
     final isFocusMode = settings.isFocusMode || (isMadinahMode && !_showControls);
     final pageAyahsAsync = ref.watch(mushafPageAyahsProvider(_currentPage));
     final pageAyahs = pageAyahsAsync.asData?.value ?? [];
@@ -357,25 +394,88 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 1. High-Resolution Authentic Mushaf PageView (604 Pages, natural RTL swipe)
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: 604,
-                  reverse: true, // natural RTL swipe: swipe left advances to next page
-                  onPageChanged: _onPageChanged,
-                  itemBuilder: (context, index) {
-                    final pageNum = index + 1;
-                    return MushafPageImageView(
-                      pageNumber: pageNum,
-                      onAyahTap: _onAyahTapped,
-                      onAyahLongPress: (ayah) => _openAyahMenuWithPageAyahs(ayah, pageAyahs),
-                      onToggleControls: _toggleControls,
-                    );
-                  },
-                ),
-              ),
+              // 1. High-Resolution Authentic Mushaf PageView (Single Page vs Two-Page Spread)
+              isTwoPageSpread
+                  ? Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: PageView.builder(
+                        controller: _spreadPageController,
+                        itemCount: 302,
+                        reverse: true, // natural RTL swipe: swipe left advances to next spread
+                        onPageChanged: _onSpreadPageChanged,
+                        itemBuilder: (context, spreadIndex) {
+                          final leftPage = ((spreadIndex + 1) * 2).clamp(1, 604);
+                          final rightPage = (leftPage - 1).clamp(1, 604);
+                          return Directionality(
+                            textDirection: TextDirection.rtl, // First child on Right (N-1), second on Left (N)
+                            child: Row(
+                              children: [
+                                // Right Page: Page N-1
+                                Expanded(
+                                  child: Center(
+                                    child: AspectRatio(
+                                      aspectRatio: 0.66,
+                                      child: MushafPageImageView(
+                                        pageNumber: rightPage,
+                                        onAyahTap: _onAyahTapped,
+                                        onAyahLongPress: (ayah) => _openAyahMenuWithPageAyahs(ayah, pageAyahs),
+                                        onToggleControls: _toggleControls,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // Elegant central spine shadow divider
+                                Container(
+                                  width: 2.0,
+                                  margin: const EdgeInsets.symmetric(vertical: 8.0),
+                                  decoration: BoxDecoration(
+                                    color: Colors.brown.withValues(alpha: 0.22),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.08),
+                                        blurRadius: 4.0,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // Left Page: Page N
+                                Expanded(
+                                  child: Center(
+                                    child: AspectRatio(
+                                      aspectRatio: 0.66,
+                                      child: MushafPageImageView(
+                                        pageNumber: leftPage,
+                                        onAyahTap: _onAyahTapped,
+                                        onAyahLongPress: (ayah) => _openAyahMenuWithPageAyahs(ayah, pageAyahs),
+                                        onToggleControls: _toggleControls,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  : Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: 604,
+                        reverse: true, // natural RTL swipe: swipe left advances to next page
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, index) {
+                          final pageNum = index + 1;
+                          return MushafPageImageView(
+                            pageNumber: pageNum,
+                            onAyahTap: _onAyahTapped,
+                            onAyahLongPress: (ayah) => _openAyahMenuWithPageAyahs(ayah, pageAyahs),
+                            onToggleControls: _toggleControls,
+                          );
+                        },
+                      ),
+                    ),
 
               // 2. Top App Bar (Deep Islamic Teal `#185C46`, Matching Image 2)
               AnimatedPositioned(
@@ -545,7 +645,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                 ),
                               ),
                               child: Text(
-                                'صفحة ${_formatArabicNumber(_currentPage)}',
+                                isTwoPageSpread
+                                    ? 'صفحتا ${_formatArabicNumber(((_currentPage - 1) ~/ 2) * 2 + 1)} - ${_formatArabicNumber((((_currentPage - 1) ~/ 2) * 2 + 2).clamp(1, 604))}'
+                                    : 'صفحة ${_formatArabicNumber(_currentPage)}',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
@@ -563,7 +665,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                   constraints: const BoxConstraints(),
                                   icon: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
                                   tooltip: 'الصفحة السابقة',
-                                  onPressed: _currentPage > 1 ? () => _jumpToPage(_currentPage - 1) : null,
+                                  onPressed: _currentPage > 1
+                                      ? () => _jumpToPage(isTwoPageSpread
+                                          ? math.max(1, _currentPage - 2)
+                                          : _currentPage - 1)
+                                      : null,
                                 ),
                                 const SizedBox(width: 12.0),
                                 IconButton(
@@ -571,7 +677,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                   constraints: const BoxConstraints(),
                                   icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 28),
                                   tooltip: 'الصفحة التالية',
-                                  onPressed: _currentPage < 604 ? () => _jumpToPage(_currentPage + 1) : null,
+                                  onPressed: _currentPage < 604
+                                      ? () => _jumpToPage(isTwoPageSpread
+                                          ? math.min(604, _currentPage + 2)
+                                          : _currentPage + 1)
+                                      : null,
                                 ),
                               ],
                             ),
@@ -630,21 +740,55 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                           initialAyah: widget.initialAyah,
                           onAyahTap: _onAyahTapped,
                         )
-                      : Directionality(
-                          textDirection: TextDirection.rtl, // RTL: Right to Left PageView
-                          child: PageView.builder(
-                            controller: _pageController,
-                            itemCount: 604,
-                            onPageChanged: _onPageChanged,
-                            itemBuilder: (context, index) {
-                              final pageNum = index + 1;
-                              return MushafPageTextView(
-                                pageNumber: pageNum,
-                                onAyahTap: _onAyahTapped,
-                              );
-                            },
-                          ),
-                        ),
+                      : isTwoPageSpread
+                          ? Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: PageView.builder(
+                                controller: _spreadPageController,
+                                itemCount: 302,
+                                onPageChanged: _onSpreadPageChanged,
+                                itemBuilder: (context, spreadIndex) {
+                                  final leftPage = ((spreadIndex + 1) * 2).clamp(1, 604);
+                                  final rightPage = (leftPage - 1).clamp(1, 604);
+                                  return Row(
+                                    children: [
+                                      Expanded(
+                                        child: MushafPageTextView(
+                                          pageNumber: rightPage,
+                                          onAyahTap: _onAyahTapped,
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 1.0,
+                                        margin: const EdgeInsets.symmetric(vertical: 16.0),
+                                        color: Colors.white24,
+                                      ),
+                                      Expanded(
+                                        child: MushafPageTextView(
+                                          pageNumber: leftPage,
+                                          onAyahTap: _onAyahTapped,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            )
+                          : Directionality(
+                              textDirection: TextDirection.rtl, // RTL: Right to Left PageView
+                              child: PageView.builder(
+                                controller: _pageController,
+                                itemCount: 604,
+                                onPageChanged: _onPageChanged,
+                                itemBuilder: (context, index) {
+                                  final pageNum = index + 1;
+                                  return MushafPageTextView(
+                                    pageNumber: pageNum,
+                                    onAyahTap: _onAyahTapped,
+                                  );
+                                },
+                              ),
+                            ),
                 ),
 
                 // Bottom spacing when footer is visible

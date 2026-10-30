@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../audio/presentation/providers/audio_player_notifier.dart';
 import '../../../library/presentation/providers/bookmark_providers.dart';
 import '../../../tafsir/presentation/widgets/tafsir_sheet.dart';
@@ -23,11 +24,16 @@ class AyahActionSheet extends ConsumerWidget {
     final theme = context.quranTheme;
     final isBookmarked = ref.watch(isBookmarkedProvider((ayah.surahNumber, ayah.ayahNumber)));
 
+    final isTablet = context.isTablet;
+    final borderRadius = isTablet
+        ? BorderRadius.circular(24.0)
+        : const BorderRadius.vertical(top: Radius.circular(24.0));
+
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
         color: theme.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
+        borderRadius: borderRadius,
       ),
       child: SafeArea(
         child: Column(
@@ -88,7 +94,7 @@ class AyahActionSheet extends ConsumerWidget {
               ),
               onTap: () {
                 Navigator.pop(context);
-                showModalBottomSheet(
+                showAdaptiveModal(
                   context: context,
                   isScrollControlled: true,
                   backgroundColor: Colors.transparent,

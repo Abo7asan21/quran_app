@@ -54,35 +54,38 @@ class PrayerWidgetCard extends ConsumerWidget {
                       child: Icon(Icons.mosque_rounded, color: theme.goldAccent, size: 18),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'مواقيت الصلاة والقِبلة',
-                      style: TextStyle(
-                        fontSize: 15.0,
-                        fontWeight: FontWeight.bold,
-                        color: theme.textPrimary,
+                    Expanded(
+                      child: Text(
+                        'مواقيت الصلاة والقِبلة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15.0,
+                          fontWeight: FontWeight.bold,
+                          color: theme.textPrimary,
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Flexible(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.location_on_rounded, color: theme.goldAccent, size: 14),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              cityName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.0,
-                                color: theme.textSecondary,
-                                fontWeight: FontWeight.bold,
-                              ),
+                    const SizedBox(width: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.location_on_rounded, color: theme.goldAccent, size: 14),
+                        const SizedBox(width: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 110),
+                          child: Text(
+                            cityName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.0,
+                              color: theme.textSecondary,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

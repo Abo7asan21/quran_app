@@ -7,6 +7,7 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../app/theme/theme_provider.dart';
 import '../../../../core/utils/arabic_search_normalizer.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../data/duas_data.dart';
 import '../../domain/entities/dua_model.dart';
 import '../providers/dua_audio_notifier.dart';
@@ -297,7 +298,7 @@ class _DuaDetailScreenState extends ConsumerState<DuaDetailScreen> {
   }
 
   void _openReciterSelector() {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -310,31 +311,36 @@ class _DuaDetailScreenState extends ConsumerState<DuaDetailScreen> {
   }
 
   void _openFontSettingsSheet() {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
           final theme = context.quranTheme;
+          final isTablet = context.isTablet;
           return Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
               color: theme.surfaceColor,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
+              borderRadius: isTablet
+                  ? BorderRadius.circular(24.0)
+                  : const BorderRadius.vertical(top: Radius.circular(24.0)),
               border: Border.all(color: theme.borderColor),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: theme.borderColor,
-                    borderRadius: BorderRadius.circular(2),
+                if (!isTablet) ...[
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: theme.borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
+                ],
                 Text(
                   'حجم خط القراءة',
                   style: TextStyle(
@@ -558,8 +564,11 @@ class _DuaDetailScreenState extends ConsumerState<DuaDetailScreen> {
                 ),
               ],
       ),
-      body: Stack(
-        children: [
+      body: SafeArea(
+        child: ResponsiveContainer(
+          maxWidth: 900.0,
+          child: Stack(
+            children: [
           // Main Scrollable Reader
           ListView(
             controller: _scrollController,
@@ -659,8 +668,10 @@ class _DuaDetailScreenState extends ConsumerState<DuaDetailScreen> {
             ),
         ],
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   Widget _buildAudioHeroBanner(QuranThemeExtension theme, DuaAudioState audioState) {
     final isThisDuaPlaying = audioState.currentDua?.id == _dua.id && audioState.isPlaying;
@@ -1201,26 +1212,31 @@ class _DuaReciterBottomSheetState extends ConsumerState<_DuaReciterBottomSheet> 
   Widget build(BuildContext context) {
     final theme = context.quranTheme;
     final currentAudio = ref.watch(duaAudioPlayerProvider);
+    final isTablet = context.isTablet;
 
     return Container(
       decoration: BoxDecoration(
         color: theme.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: isTablet
+            ? BorderRadius.circular(24.0)
+            : const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(color: theme.borderColor),
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: 14),
-            decoration: BoxDecoration(
-              color: theme.borderColor,
-              borderRadius: BorderRadius.circular(2),
+          if (!isTablet) ...[
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: theme.borderColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
+          ],
           Row(
             children: [
               Container(

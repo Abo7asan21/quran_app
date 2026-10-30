@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../core/design_system/app_typography.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../reader/domain/entities/ayah.dart';
 import '../../../reader/presentation/providers/surah_providers.dart';
 import '../../domain/models/tafseer_book.dart';
@@ -27,7 +28,7 @@ class TafseerDetailSheet extends ConsumerStatefulWidget {
     this.onAyahChanged,
   });
 
-  /// Static helper to display the sheet modal
+  /// Static helper to display the sheet modal adaptively (Sheet on Phone, Dialog on Tablet)
   static Future<void> show(
     BuildContext context, {
     required Ayah ayah,
@@ -35,9 +36,10 @@ class TafseerDetailSheet extends ConsumerStatefulWidget {
     List<Ayah>? pageAyahs,
     ValueChanged<Ayah>? onAyahChanged,
   }) {
-    return showModalBottomSheet(
+    return showAdaptiveModal(
       context: context,
       isScrollControlled: true,
+      maxWidth: 680,
       backgroundColor: Colors.transparent,
       builder: (ctx) => TafseerDetailSheet(
         initialAyah: ayah,
@@ -524,15 +526,23 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
       )),
     );
 
+    final isTablet = context.isTablet;
+    final borderRadius = isTablet
+        ? BorderRadius.circular(24.0)
+        : const BorderRadius.vertical(top: Radius.circular(26.0));
+    final sheetHeight = isTablet
+        ? MediaQuery.sizeOf(context).height * 0.84
+        : MediaQuery.sizeOf(context).height * 0.88;
+
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(26.0)),
+      borderRadius: borderRadius,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0),
         child: Container(
-          height: MediaQuery.of(context).size.height * 0.88,
+          height: sheetHeight,
           decoration: BoxDecoration(
             color: const Color(0xFF0F172A).withValues(alpha: 0.94),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26.0)),
+            borderRadius: borderRadius,
             border: Border.all(
               color: theme.goldAccent.withValues(alpha: 0.35),
               width: 1.2,
@@ -540,16 +550,19 @@ class _TafseerDetailSheetState extends ConsumerState<TafseerDetailSheet> {
           ),
           child: Column(
             children: [
-              // 1. Top Drag Handle
-              Container(
-                margin: const EdgeInsets.only(top: 10, bottom: 6),
-                width: 46,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: theme.goldAccent.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(3.0),
-                ),
-              ),
+              // 1. Top Drag Handle (Mobile only)
+              if (!isTablet)
+                Container(
+                  margin: const EdgeInsets.only(top: 10, bottom: 6),
+                  width: 46,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: theme.goldAccent.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(3.0),
+                  ),
+                )
+              else
+                const SizedBox(height: 12),
 
               // 2. Header Bar (Surah Name, Ayah Number & Reading Controls)
               Padding(

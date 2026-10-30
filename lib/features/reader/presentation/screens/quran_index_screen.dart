@@ -5,6 +5,7 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../app/theme/theme_provider.dart';
 import '../../../../core/db/app_database.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../home/presentation/widgets/islamic_drawer.dart';
 import '../../../search/presentation/providers/verse_search_providers.dart';
 import '../../../search/presentation/widgets/verse_search_result_card.dart';
@@ -83,7 +84,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
           'فهرس السور',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.0),
         ),
-        centerTitle: true,
+        centerTitle: context.isTablet,
         actionsPadding: const EdgeInsets.symmetric(horizontal: 6.0),
         actions: [
           // Theme Switcher Menu Button
@@ -373,6 +374,29 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
                 color: theme.textSecondary,
               ),
             ),
+          );
+        }
+
+        if (context.isTablet) {
+          final crossAxisCount = context.screenWidth >= 1100 ? 3 : 2;
+          return GridView.builder(
+            itemCount: surahList.length,
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0).copyWith(bottom: 24.0),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisExtent: 96.0,
+              crossAxisSpacing: 10.0,
+              mainAxisSpacing: 8.0,
+            ),
+            itemBuilder: (context, index) {
+              final surah = surahList[index];
+              return SurahCard(
+                surah: surah,
+                onTap: () {
+                  context.push('/mushaf/surah/${surah.number}');
+                },
+              );
+            },
           );
         }
 

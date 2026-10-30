@@ -61,7 +61,7 @@ class PrayerTimesService {
   /// using spherical trigonometry.
   static double calculateQibla(double lat, double lon) {
     final phi1 = lat * (math.pi / 180.0);
-    final phi2 = 21.4225 * (math.pi / 180.0);
+    const phi2 = 21.4225 * (math.pi / 180.0);
     final deltaLambda = (39.8262 - lon) * (math.pi / 180.0);
 
     final y = math.sin(deltaLambda);

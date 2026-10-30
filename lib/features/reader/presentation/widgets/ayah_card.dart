@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../core/design_system/app_typography.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../../core/utils/quran_text_cleaner.dart';
 import '../../../audio/presentation/providers/audio_player_notifier.dart';
 import '../../../library/presentation/providers/bookmark_providers.dart';
@@ -28,7 +29,7 @@ class AyahCard extends ConsumerWidget {
   });
 
   void _openActionSheet(BuildContext context) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

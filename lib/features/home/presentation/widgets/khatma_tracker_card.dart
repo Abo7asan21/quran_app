@@ -27,24 +27,31 @@ class KhatmaTrackerCard extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.flag_outlined,
-                    size: 18.0,
-                    color: theme.goldAccent,
-                  ),
-                  const SizedBox(width: 6.0),
-                  Text(
-                    'متابع الختمة الحالية',
-                    style: TextStyle(
-                      fontSize: 15.0,
-                      fontWeight: FontWeight.bold,
-                      color: theme.textPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.flag_outlined,
+                      size: 18.0,
+                      color: theme.goldAccent,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6.0),
+                    Flexible(
+                      child: Text(
+                        'متابع الختمة الحالية',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15.0,
+                          fontWeight: FontWeight.bold,
+                          color: theme.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8.0),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
                 decoration: BoxDecoration(
@@ -80,41 +87,54 @@ class KhatmaTrackerCard extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'الإنجاز الحالي',
-                    style: TextStyle(fontSize: 12.0, color: theme.textSecondary),
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    '${khatma.completedPages} / ${khatma.totalPages} صفحة',
-                    style: TextStyle(
-                      fontSize: 14.0,
-                      fontWeight: FontWeight.bold,
-                      color: theme.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'الإنجاز الحالي',
+                      style: TextStyle(fontSize: 12.0, color: theme.textSecondary),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2.0),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${khatma.completedPages} / ${khatma.totalPages} صفحة',
+                        style: TextStyle(
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.bold,
+                          color: theme.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'الورد اليومي المطلـوب',
-                    style: TextStyle(fontSize: 12.0, color: theme.textSecondary),
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    '${khatma.dailyQuota} صفحة / يومياً',
-                    style: TextStyle(
-                      fontSize: 14.0,
-                      fontWeight: FontWeight.bold,
-                      color: theme.goldAccent,
+              const SizedBox(width: 8.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'الورد اليومي المطلوب',
+                      style: TextStyle(fontSize: 12.0, color: theme.textSecondary),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2.0),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${khatma.dailyQuota} صفحة / يومياً',
+                        style: TextStyle(
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.bold,
+                          color: theme.goldAccent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

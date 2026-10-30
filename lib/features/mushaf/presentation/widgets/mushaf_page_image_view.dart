@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../../reader/domain/entities/ayah.dart';
 import '../providers/mushaf_providers.dart';
 import 'mushaf_page_text_view.dart';
@@ -274,28 +275,37 @@ class _MushafPageImageViewState extends ConsumerState<MushafPageImageView> {
   }
 
   void _showPageAyahsModal(BuildContext context, List<Ayah> ayahs) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
+        final isTablet = context.isTablet;
+        final borderRadius = isTablet
+            ? BorderRadius.circular(24.0)
+            : const BorderRadius.vertical(top: Radius.circular(24.0));
         return Container(
-          height: MediaQuery.of(context).size.height * 0.72,
-          decoration: const BoxDecoration(
-            color: Color(0xFF13171A),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
+          height: isTablet
+              ? MediaQuery.sizeOf(context).height * 0.70
+              : MediaQuery.sizeOf(context).height * 0.72,
+          decoration: BoxDecoration(
+            color: const Color(0xFF13171A),
+            borderRadius: borderRadius,
           ),
           child: Column(
             children: [
-              Container(
-                margin: const EdgeInsets.only(top: 12.0, bottom: 8.0),
-                width: 44.0,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE2C98A).withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
+              if (!isTablet)
+                Container(
+                  margin: const EdgeInsets.only(top: 12.0, bottom: 8.0),
+                  width: 44.0,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2C98A).withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2.5),
+                  ),
+                )
+              else
+                const SizedBox(height: 12.0),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 6.0),
                 child: Row(

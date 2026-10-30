@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../app/theme/theme_provider.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../providers/surah_providers.dart';
 
 class ReaderSettingsSheet extends ConsumerWidget {
@@ -14,30 +15,35 @@ class ReaderSettingsSheet extends ConsumerWidget {
     final fontSize = ref.watch(fontSizeProvider);
     final showTranslation = ref.watch(showTranslationProvider);
     final activeThemeMode = ref.watch(themeModeProvider);
+    final isTablet = context.isTablet;
 
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
         color: theme.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
+        borderRadius: isTablet
+            ? BorderRadius.circular(24.0)
+            : const BorderRadius.vertical(top: Radius.circular(24.0)),
       ),
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Handle Bar
-            Center(
-              child: Container(
-                width: 40.0,
-                height: 4.0,
-                decoration: BoxDecoration(
-                  color: theme.textSecondary.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2.0),
+            // Handle Bar (phones only)
+            if (!isTablet) ...[
+              Center(
+                child: Container(
+                  width: 40.0,
+                  height: 4.0,
+                  decoration: BoxDecoration(
+                    color: theme.textSecondary.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2.0),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16.0),
+              const SizedBox(height: 16.0),
+            ],
 
             // Sheet Title
             Text(

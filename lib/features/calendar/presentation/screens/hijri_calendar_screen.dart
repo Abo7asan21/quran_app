@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../core/calendar/hijri_calendar_service.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 
 class HijriCalendarScreen extends ConsumerStatefulWidget {
   const HijriCalendarScreen({super.key});
@@ -26,7 +27,7 @@ class _HijriCalendarScreenState extends ConsumerState<HijriCalendarScreen> {
   }
 
   void _showDateConverterSheet(BuildContext context) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -763,25 +764,31 @@ class _DateConverterBottomSheetState extends State<_DateConverterBottomSheet> wi
       day: _hDay,
     );
 
+    final isTablet = context.isTablet;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       decoration: BoxDecoration(
         color: theme.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: isTablet
+            ? BorderRadius.circular(24.0)
+            : const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Drag Handle
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.borderColor,
-              borderRadius: BorderRadius.circular(2),
+          // Drag Handle (phones only)
+          if (!isTablet) ...[
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.borderColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
 
           // Title
           Text(

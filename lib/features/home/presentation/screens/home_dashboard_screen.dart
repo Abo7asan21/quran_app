@@ -6,6 +6,7 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../app/theme/theme_provider.dart';
 import '../../../../core/calendar/hijri_calendar_service.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../widgets/continue_reading_card.dart';
 import '../widgets/daily_ayah_card.dart';
 import '../widgets/islamic_drawer.dart';
@@ -87,103 +88,135 @@ class HomeDashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 8.0, bottom: 32.0),
-        children: [
-          // Greeting & Hijri / Gregorian Date Banner
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'السلام عليكم ورحمة الله',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          color: theme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 4.0),
-                      Text(
-                        formattedDate,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15.0,
-                          fontWeight: FontWeight.w600,
-                          color: theme.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                // Clickable Hijri Date Badge (Taqweem Al-Hadee)
-                InkWell(
-                  onTap: () => context.push('/calendar'),
-                  borderRadius: BorderRadius.circular(8.0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5.0),
-                    decoration: BoxDecoration(
-                      color: theme.goldAccent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8.0),
-                      border: Border.all(
-                        color: theme.goldAccent.withValues(alpha: 0.35),
-                        width: 0.8,
+      body: SafeArea(
+        child: ResponsiveContainer(
+          maxWidth: 1200,
+          child: ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.isTablet ? 16.0 : 0.0,
+              vertical: 8.0,
+            ).copyWith(bottom: 32.0),
+            children: [
+              // Greeting & Hijri / Gregorian Date Banner
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'السلام عليكم ورحمة الله',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.0,
+                              color: theme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 4.0),
+                          Text(
+                            formattedDate,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.0,
+                              fontWeight: FontWeight.w600,
+                              color: theme.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.calendar_month_rounded, size: 14, color: theme.goldAccent),
-                        const SizedBox(width: 5),
-                        Text(
-                          todayHijri.formatShort(),
-                          style: TextStyle(
-                            fontSize: 12.0,
-                            fontWeight: FontWeight.bold,
-                            color: theme.goldAccent,
+                    const SizedBox(width: 10),
+                    // Clickable Hijri Date Badge (Taqweem Al-Hadee)
+                    InkWell(
+                      onTap: () => context.push('/calendar'),
+                      borderRadius: BorderRadius.circular(8.0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 5.0),
+                        decoration: BoxDecoration(
+                          color: theme.goldAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8.0),
+                          border: Border.all(
+                            color: theme.goldAccent.withValues(alpha: 0.35),
+                            width: 0.8,
                           ),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.calendar_month_rounded, size: 14, color: theme.goldAccent),
+                            const SizedBox(width: 5),
+                            Text(
+                              todayHijri.formatShort(),
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                fontWeight: FontWeight.bold,
+                                color: theme.goldAccent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
+              ),
+
+              // Ahl al-Bayt (ع) Occasion Banner if today has one
+              if (todayOccasion != null)
+                OccasionBannerCard(
+                  occasion: todayOccasion,
+                  onTap: () => context.push('/calendar'),
+                ),
+
+              // Adaptive Layout: 2 Columns on Tablet / Desktop vs 1 Column on Phone
+              if (context.isTablet) ...[
+                const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Column 1: Continue Reading + Next Prayer
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ContinueReadingCard(),
+                          PrayerWidgetCard(),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: 8.0),
+                    // Column 2: Khatma + Daily Ayah + Reels + Stats
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          DailyAyahCard(),
+                          KhatmaTrackerCard(),
+                          ReelsShortcutCard(),
+                          QuickStatsRow(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                // Single-column feed on Mobile phones
+                const PrayerWidgetCard(),
+                const ReelsShortcutCard(),
+                const ContinueReadingCard(),
+                const DailyAyahCard(),
+                const KhatmaTrackerCard(),
+                const QuickStatsRow(),
               ],
-            ),
+            ],
           ),
-
-          // Ahl al-Bayt (ع) Occasion Banner if today has one
-          if (todayOccasion != null)
-            OccasionBannerCard(
-              occasion: todayOccasion,
-              onTap: () => context.push('/calendar'),
-            ),
-
-          // 1. Prayer Widget Card (Haqibat Al-Momin Ja'fari Prayer Times)
-          const PrayerWidgetCard(),
-
-          // 2. YouTube Recitation Reels Banner Shortcut
-          const ReelsShortcutCard(),
-
-          // 3. Continue Reading Card
-          const ContinueReadingCard(),
-
-          // 4. Daily Ayah Card
-          const DailyAyahCard(),
-
-          // 5. Khatma Tracker Card
-          const KhatmaTrackerCard(),
-
-          // 6. Quick Stats Row
-          const QuickStatsRow(),
-        ],
+        ),
       ),
     );
   }
