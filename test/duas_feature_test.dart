@@ -172,8 +172,8 @@ void main() {
       expect(FirebaseDuaAudioService.reciterNames['shahrudi'], 'الشيخ مرتضى الشاهرودي');
       expect(FirebaseDuaAudioService.reciterNames['halwachi'], 'أباذر الحلواجي');
       expect(FirebaseDuaAudioService.reciterNames['karbalai'], 'باسم الكربلائي');
-      expect(FirebaseDuaAudioService.reciterNames['maytham'], 'ميثم التمار');
-      expect(FirebaseDuaAudioService.reciterNames['alhammadi'], 'علي الحمادي');
+      expect(FirebaseDuaAudioService.reciterNames['maytham'], 'الشيخ ميثم التمار');
+      expect(FirebaseDuaAudioService.reciterNames['alhammadi'], 'علي حمادي');
       expect(FirebaseDuaAudioService.reciterNames['almuatamad'], 'حسين المعتمد');
     });
 
@@ -191,15 +191,73 @@ void main() {
       expect(reciter.isAvailable, isTrue);
     });
 
+    test('resolveOfficialReciterName matches exact contextual catalogue for Duas and Ziyarat', () {
+      // 1. Ahd
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'ahd', fileName: 'tammar_ahd.mp3'), 'الشيخ ميثم التمار');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'ahd', fileName: 'alhashimi.mp3'), 'السيد محمد الهاشمي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'ahd', fileName: 'دعاء العهد - الحاج حسين غريب .mp3'), 'الحاج حسين غريب');
+
+      // 2. Alfaraj
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'alfaraj', fileName: 'halwachi.mp3'), 'أباذر الحلواجي');
+
+      // 3. Kumayl
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'kumayl', fileName: 'maytham.mp3'), 'الشيخ ميثم التمار');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'kumayl', fileName: 'sayed_hashimi.mp3'), 'السيد محمد الهاشمي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'kumayl', fileName: 'shahroudi_kumayl.mp3'), 'الشيخ مرتضى الشاهرودي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'kumayl', fileName: 'karbalai.mp3'), 'باسم الكربلائي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'kumayl', fileName: 'dua_kumayl_halwachi.mp3'), 'أباذر الحلواجي');
+
+      // 4. Nudbah
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'nudbah', fileName: 'mehdi_samawati.mp3'), 'مهدي سماواتي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'nudbah', fileName: 'hashimi.mp3'), 'السيد محمد الهاشمي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'nudbah', fileName: 'shubbar_maala.mp3'), 'الشيخ شبر معله');
+
+      // 5. Sabah
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'sabah', fileName: 'karbalai.mp3'), 'باسم الكربلائي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'sabah', fileName: 'tammar.mp3'), 'الشيخ ميثم التمار');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'sabah', fileName: 'halwachi.mp3'), 'أباذر الحلواجي');
+
+      // 6. Tawassul
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'tawassul', fileName: 'samawati.mp3'), 'مهدي سماواتي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'tawassul', fileName: 'hammadi.mp3'), 'علي حمادي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'tawassul', fileName: 'ali_fani.mp3'), 'علي فاني');
+
+      // 7. Abihamza
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'abihamza', fileName: 'hashimi.mp3'), 'السيد محمد الهاشمي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'abihamza', fileName: 'abdelhai_qambar.mp3'), 'الملا عبدالحي آل قمبر');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'abihamza', fileName: 'tammar.mp3'), 'الشيخ ميثم التمار');
+
+      // 8. Adeelah (sahar and qirmazi special mappings)
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'adeelah', fileName: 'qambar.mp3'), 'الملا عبدالحي آل قمبر');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'adeelah', fileName: 'sahar.mp3'), 'علي حمادي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'adeelah', fileName: 'qirmazi.mp3'), 'الحاج حسين غريب');
+
+      // 9. Baha (MURTADA special mapping)
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'baha', fileName: 'gharib.mp3'), 'الحاج حسين غريب');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'baha', fileName: 'hashimi.mp3'), 'السيد محمد الهاشمي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'baha', fileName: 'baha_MURTADA.mp3'), 'مرتضى قريش');
+
+      // 10. Alawi (farehmand)
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'alawi', fileName: 'farehmand.mp3'), 'محسن فرهمند');
+
+      // 11. Ziyarat (Ashura, Warith, Jamiah, Alyasin, Nahiyah)
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'ashura', fileName: 'ali_fani.mp3'), 'علي فاني');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'ashura', fileName: 'alhammadi.mp3'), 'علي حمادي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'warith', fileName: 'hashimi.mp3'), 'السيد محمد الهاشمي');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'jamiah_kabirah', fileName: 'gharib.mp3'), 'الحاج حسين غريب');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'alyasin', fileName: 'abdelhai.mp3'), 'الملا عبدالحي آل قمبر');
+      expect(FirebaseDuaAudioService.resolveOfficialReciterName(itemKey: 'nahiyah', fileName: 'qurish.mp3'), 'مرتضى قريش');
+    });
+
     test('parseReciterNameFromFilename accurately extracts Arabic names and handles fallbacks', () {
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('dua_kumayl_halwachi.mp3'), 'أباذر الحلواجي');
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('karbalai_ashura.mp3'), 'باسم الكربلائي');
-      expect(FirebaseDuaAudioService.parseReciterNameFromFilename('tammar_ahd.mp3'), 'ميثم التمار');
+      expect(FirebaseDuaAudioService.parseReciterNameFromFilename('tammar_ahd.mp3'), 'الشيخ ميثم التمار');
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('shahroudi_kumayl.mp3'), 'الشيخ مرتضى الشاهرودي');
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('sayed_hashimi.mp3'), 'السيد محمد الهاشمي');
-      expect(FirebaseDuaAudioService.parseReciterNameFromFilename('alhammadi.mp3'), 'علي الحمادي');
+      expect(FirebaseDuaAudioService.parseReciterNameFromFilename('alhammadi.mp3'), 'علي حمادي');
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('mehdi_samawati.mp3'), 'مهدي سماواتي');
-      expect(FirebaseDuaAudioService.parseReciterNameFromFilename('hussein_gharib.mp3'), 'حسين غريب');
+      expect(FirebaseDuaAudioService.parseReciterNameFromFilename('hussein_gharib.mp3'), 'الحاج حسين غريب');
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('ali_fani.mp3'), 'علي فاني');
       expect(FirebaseDuaAudioService.parseReciterNameFromFilename('shubbar_maala.mp3'), 'الشيخ شبر معله');
 

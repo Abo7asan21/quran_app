@@ -384,9 +384,9 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0).copyWith(bottom: 24.0),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: crossAxisCount,
-              mainAxisExtent: 96.0,
+              mainAxisExtent: 115.0,
               crossAxisSpacing: 10.0,
-              mainAxisSpacing: 8.0,
+              mainAxisSpacing: 10.0,
             ),
             itemBuilder: (context, index) {
               final surah = surahList[index];

@@ -12,7 +12,7 @@ void main() {
   });
 
   test('AudioDownloadService correctly checks non-existent downloaded audio files', () async {
-    final downloaded = await service.isSurahDownloaded('alafasy', 1);
+    final downloaded = await service.isSurahDownloaded('husary', 1);
     expect(downloaded, isFalse);
   });
 
@@ -23,11 +23,11 @@ void main() {
 
   test('DownloadedSurahsNotifier reactively updates and clears downloaded state', () {
     final notifier = DownloadedSurahsNotifier(service);
-    notifier.markDownloaded('alafasy', 1);
-    expect(notifier.state.contains('alafasy_1'), isTrue);
+    notifier.markDownloaded('husary', 1);
+    expect(notifier.state.contains('husary_1'), isTrue);
 
     notifier.clearAll();
-    expect(notifier.state.contains('alafasy_1'), isFalse);
+    expect(notifier.state.contains('husary_1'), isFalse);
     expect(notifier.state.isEmpty, isTrue);
   });
 }

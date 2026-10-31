@@ -15,13 +15,6 @@ class Reciter {
 
   static const List<Reciter> defaultReciters = [
     Reciter(
-      id: 'alafasy',
-      nameArabic: 'مشاري راشد العفاسي',
-      nameEnglish: 'Mishary Rashid Alafasy',
-      baseUrl: 'https://everyayah.com/data/Alafasy_128kbps/',
-      fullSurahBaseUrl: 'https://server8.mp3quran.net/afs/',
-    ),
-    Reciter(
       id: 'husary',
       nameArabic: 'محمود خليل الحصري',
       nameEnglish: 'Mahmoud Khalil Al-Husary',

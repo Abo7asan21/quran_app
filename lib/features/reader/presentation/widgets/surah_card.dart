@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
 import '../../../../core/design_system/app_typography.dart';
+import '../../../../core/design_system/responsive_layout.dart';
 import '../../domain/entities/surah.dart';
 import 'islamic_star_badge.dart';
 
@@ -17,9 +18,13 @@ class SurahCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.quranTheme;
+    final isTablet = context.isTablet;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+      margin: EdgeInsets.symmetric(
+        horizontal: isTablet ? 0.0 : 16.0,
+        vertical: isTablet ? 0.0 : 6.0,
+      ),
       color: theme.cardColor,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -31,7 +36,7 @@ class SurahCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14.0),
         child: Padding(
-          padding: const EdgeInsets.all(14.0),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
           child: Row(
             children: [
               // Surah Number inside Islamic Star Badge
@@ -41,10 +46,14 @@ class SurahCard extends StatelessWidget {
               // English Title & Meta Information
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       surah.nameEnglish,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.latinStyle(
                         fontSize: 16.0,
                         fontWeight: FontWeight.w600,
@@ -54,6 +63,8 @@ class SurahCard extends StatelessWidget {
                     const SizedBox(height: 2.0),
                     Text(
                       surah.nameTranslation,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.latinStyle(
                         fontSize: 13.0,
                         color: theme.textSecondary,

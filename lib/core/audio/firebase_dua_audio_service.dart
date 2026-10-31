@@ -37,9 +37,10 @@ class FirebaseDuaAudioService {
     'halawaji': 'أباذر الحلواجي',
     'karbalai': 'باسم الكربلائي',
     'karbalaei': 'باسم الكربلائي',
-    'maytham': 'ميثم التمار',
-    'tammar': 'ميثم التمار',
-    'alhammadi': 'علي الحمادي',
+    'maytham': 'الشيخ ميثم التمار',
+    'tammar': 'الشيخ ميثم التمار',
+    'alhammadi': 'علي حمادي',
+    'hammadi': 'علي حمادي',
     'almuatamad': 'حسين المعتمد',
   };
 
@@ -159,117 +160,579 @@ class FirebaseDuaAudioService {
     'حديث الكساء': ['Duas/kisa', 'Duas/حديث الكساء'],
   };
 
-  /// Smart Reciter Name Parser:
-  /// Analyzes the filename and extracts clean Arabic names.
-  static String parseReciterNameFromFilename(String filename) {
-    // 1. Strip file extension
-    String clean = filename.trim();
-    if (clean.toLowerCase().endsWith('.mp3') ||
-        clean.toLowerCase().endsWith('.m4a') ||
-        clean.toLowerCase().endsWith('.wav')) {
-      clean = clean.substring(0, clean.lastIndexOf('.')).trim();
+  /// Normalizes any input itemKey / duaId into a canonical identifier
+  static String normalizeItemKey(String itemKey) {
+    String k = itemKey.trim().toLowerCase();
+    if (k.contains('/')) {
+      k = k.split('/').last.trim();
     }
+    if (k.startsWith('دعاء ')) k = k.substring(5).trim();
+    if (k.startsWith('دعاء_')) k = k.substring(5).trim();
+    if (k.startsWith('زيارة ')) k = k.substring(6).trim();
+    if (k.startsWith('زيارة_')) k = k.substring(6).trim();
+    if (k.startsWith('dua_')) k = k.substring(4).trim();
+    if (k.startsWith('ziyarat_')) k = k.substring(8).trim();
 
-    // 2. If filename contains separator like ' - ', '–', '—', or '-'
-    // Example: "دعاء العهد - الحاج حسين غريب"
+    switch (k) {
+      case 'ahd':
+      case 'العهد':
+        return 'ahd';
+      case 'alfaraj':
+      case 'faraj':
+      case 'الفرج':
+        return 'alfaraj';
+      case 'kumayl':
+      case 'كميل':
+        return 'kumayl';
+      case 'nudbah':
+      case 'nudba':
+      case 'الندبة':
+        return 'nudbah';
+      case 'sabah':
+      case 'الصباح':
+        return 'sabah';
+      case 'tawassul':
+      case 'التوسل':
+        return 'tawassul';
+      case 'abihamza':
+      case 'abu_hamza':
+      case 'abuhamza':
+      case 'أبي حمزة الثمالي':
+      case 'ابي حمزة الثمالي':
+      case 'أبي حمزة':
+      case 'ابي حمزة':
+        return 'abihamza';
+      case 'thughoor':
+      case 'thughur':
+      case 'أهل الثغور':
+      case 'اهل الثغور':
+        return 'thughoor';
+      case 'iftitah':
+      case 'الافتتاح':
+        return 'iftitah';
+      case 'baha':
+      case 'bahaa':
+      case 'البهاء':
+        return 'baha';
+      case 'tawbah':
+      case 'التوبة':
+        return 'tawbah';
+      case 'jawshan_saghir':
+      case 'الجوشن الصغير':
+        return 'jawshan_saghir';
+      case 'jawshan_kabir':
+      case 'الجوشن الكبير':
+        return 'jawshan_kabir';
+      case 'simat':
+      case 'السمات':
+        return 'simat';
+      case 'adeelah':
+      case 'adeela':
+      case 'العديلة':
+        return 'adeelah';
+      case 'asharat':
+      case 'العشرات':
+        return 'asharat';
+      case 'alawi':
+      case 'العلوي':
+        return 'alawi';
+      case 'mujeer':
+      case 'المجير':
+        return 'mujeer';
+      case 'mashlool':
+      case 'المشلول':
+        return 'mashlool';
+      case 'alqamah':
+      case 'alqama':
+      case 'علقمة':
+        return 'alqamah';
+      case 'makarim':
+      case 'makarem':
+      case 'مكارم الأخلاق':
+      case 'مكارم الاخلاق':
+        return 'makarim';
+      case 'ashura':
+      case 'عاشوراء':
+        return 'ashura';
+      case 'warith':
+      case 'وارث':
+        return 'warith';
+      case 'jamiah_kabirah':
+      case 'jamiah':
+      case 'الجامعة الكبيرة':
+      case 'الزيارة الجامعة الكبيرة':
+        return 'jamiah_kabirah';
+      case 'alyasin':
+      case 'yasin':
+      case 'al_yasin':
+      case 'آل ياسين':
+      case 'ال ياسين':
+        return 'alyasin';
+      case 'nahiyah':
+      case 'nahia':
+      case 'الناحية المقدسة':
+      case 'الناحية':
+        return 'nahiyah';
+      default:
+        return k;
+    }
+  }
+
+  static bool _hasMatch(String text, List<String> patterns) {
+    for (final p in patterns) {
+      if (text.contains(p.toLowerCase())) return true;
+    }
+    return false;
+  }
+
+  static bool _isNoiseDuaTitle(String text) {
+    final lower = text.toLowerCase();
+    return lower.contains('دعاء') ||
+        lower.contains('زيارة') ||
+        lower.contains('dua') ||
+        lower.contains('ziyarat') ||
+        lower.contains('zyarat') ||
+        lower.contains('حديث');
+  }
+
+  static String _sanitizeFallback(String filename) {
+    String clean = filename.trim();
+    clean = clean.replaceAll(RegExp(r'\.(mp3|m4a|wav|ogg|flac|aac)$', caseSensitive: false), '').trim();
+
     if (clean.contains(' - ') || clean.contains(' – ') || clean.contains(' — ') || clean.contains('-')) {
       final parts = clean.split(RegExp(r'\s*[-–—]\s*'));
       if (parts.length >= 2) {
         final part0 = parts[0].trim();
         final part1 = parts[1].trim();
 
-        final part0IsDua = part0.contains('دعاء') ||
-            part0.contains('زيارة') ||
-            part0.contains('Dua') ||
-            part0.contains('Ziyarat') ||
-            part0.contains('حديث');
-        final part1IsDua = part1.contains('دعاء') ||
-            part1.contains('زيارة') ||
-            part1.contains('Dua') ||
-            part1.contains('Ziyarat') ||
-            part1.contains('حديث');
+        final p0Noise = _isNoiseDuaTitle(part0);
+        final p1Noise = _isNoiseDuaTitle(part1);
 
-        if (part0IsDua && !part1IsDua) {
+        if (p0Noise && !p1Noise) {
           clean = part1;
-        } else if (part1IsDua && !part0IsDua) {
+        } else if (p1Noise && !p0Noise) {
           clean = part0;
-        } else if (parts.length > 1) {
+        } else {
           clean = parts.last.trim();
         }
       }
     }
 
-    // 3. Smart check for known reciter names
-    final lower = clean.toLowerCase();
+    clean = clean.replaceAll(
+      RegExp(r'^(دعاء|دعاء\s+|دعاء_|زيارة|زيارة\s+|زيارة_|تسجيل|تسجيل\s+|تسجيل_|Duaa?_?|Dua_?|Ziyarat_?|Zyarat_?)', caseSensitive: false),
+      '',
+    );
+    clean = clean.replaceAll(
+      RegExp(r'^(السمات|العديلة|عاشوراء|كميل|العهد|الفرج|الندبة|الصباح|التوسل|الافتتاح|البهاء|التوبة|الجوشن|المجير|المشلول|علقمة|مكارم الأخلاق|وارث|الناحية)\s*[-_]?\s*', caseSensitive: false),
+      '',
+    );
+    clean = clean.replaceAll(RegExp(r'^\d+[\s\.\-_]*'), '');
+    clean = clean.replaceAll(RegExp(r'[\s\-_]*\d+$'), '');
+    clean = clean.replaceAll(RegExp(r'[_\-]+'), ' ').trim();
 
-    if (lower.contains('حلواجي') || lower.contains('halwachi') || lower.contains('halawaji')) {
-      return clean.contains('الحاج') ? 'الحاج أباذر الحلواجي' : 'أباذر الحلواجي';
+    return clean.isNotEmpty ? clean : filename;
+  }
+
+  /// Exact contextual resolver for Duas & Ziyarat official reciter names with full honorifics
+  static String resolveOfficialReciterName({
+    required String itemKey,
+    required String fileName,
+  }) {
+    final normKey = normalizeItemKey(itemKey);
+    final lower = fileName.toLowerCase();
+
+    // 1. Contextual Rules for specific Duas & Ziyarat
+    switch (normKey) {
+      case 'ahd':
+        if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+          return 'الشيخ ميثم التمار';
+        }
+        if (_hasMatch(lower, const ['هاشمي', 'alhashimi', 'hashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        break;
+
+      case 'alfaraj':
+        if (_hasMatch(lower, const ['حلواجي', 'halwachi', 'halawaji'])) {
+          return 'أباذر الحلواجي';
+        }
+        break;
+
+      case 'kumayl':
+        if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+          return 'الشيخ ميثم التمار';
+        }
+        if (_hasMatch(lower, const ['هاشمي', 'hashimi', 'alhashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        if (_hasMatch(lower, const ['شاهرودي', 'shahroudi', 'shahrudi'])) {
+          return 'الشيخ مرتضى الشاهرودي';
+        }
+        if (_hasMatch(lower, const ['كربلائي', 'karbalai', 'karbalaei'])) {
+          return 'باسم الكربلائي';
+        }
+        if (_hasMatch(lower, const ['حلواجي', 'halwachi', 'halawaji'])) {
+          return 'أباذر الحلواجي';
+        }
+        break;
+
+      case 'nudbah':
+        if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
+          return 'مهدي سماواتي';
+        }
+        if (_hasMatch(lower, const ['هاشمي', 'hashimi', 'alhashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        if (_hasMatch(lower, const ['شبر', 'shubbar', 'shobbar'])) {
+          return 'الشيخ شبر معله';
+        }
+        break;
+
+      case 'sabah':
+        if (_hasMatch(lower, const ['كربلائي', 'karbalai', 'karbalaei'])) {
+          return 'باسم الكربلائي';
+        }
+        if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+          return 'الشيخ ميثم التمار';
+        }
+        if (_hasMatch(lower, const ['حلواجي', 'halwachi', 'halawaji'])) {
+          return 'أباذر الحلواجي';
+        }
+        break;
+
+      case 'tawassul':
+        if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
+          return 'مهدي سماواتي';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        break;
+
+      case 'abihamza':
+        if (_hasMatch(lower, const ['هاشمي', 'hashimi', 'alhashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+          return 'الشيخ ميثم التمار';
+        }
+        break;
+
+      case 'thughoor':
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['هاشمي', 'hashimi', 'alhashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        break;
+
+      case 'iftitah':
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh'])) {
+          return 'مرتضى قريش';
+        }
+        break;
+
+      case 'baha':
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        if (_hasMatch(lower, const ['هاشمي', 'hashimi', 'alhashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh', 'murtada', 'مرتضى'])) {
+          return 'مرتضى قريش';
+        }
+        break;
+
+      case 'tawbah':
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        break;
+
+      case 'jawshan_saghir':
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+          return 'الشيخ ميثم التمار';
+        }
+        if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
+          return 'مهدي سماواتي';
+        }
+        break;
+
+      case 'jawshan_kabir':
+        if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+          return 'الشيخ ميثم التمار';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        break;
+
+      case 'simat':
+        if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh'])) {
+          return 'مرتضى قريش';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        break;
+
+      case 'adeelah':
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'sahar', 'سحر'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['غريب', 'gharib', 'قرمزي', 'qirmazi', 'qirmaz'])) {
+          return 'الحاج حسين غريب';
+        }
+        break;
+
+      case 'asharat':
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        break;
+
+      case 'alawi':
+        if (_hasMatch(lower, const ['فرهمند', 'farehmand', 'farahmand'])) {
+          return 'محسن فرهمند';
+        }
+        break;
+
+      case 'mujeer':
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh'])) {
+          return 'مرتضى قريش';
+        }
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        break;
+
+      case 'mashlool':
+        if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
+          return 'مهدي سماواتي';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        break;
+
+      case 'alqamah':
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
+          return 'مهدي سماواتي';
+        }
+        break;
+
+      case 'makarim':
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh'])) {
+          return 'مرتضى قريش';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        break;
+
+      case 'ashura':
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        break;
+
+      case 'warith':
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        if (_hasMatch(lower, const ['هاشمي', 'hashimi', 'alhashimi'])) {
+          return 'السيد محمد الهاشمي';
+        }
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
+          return 'مهدي سماواتي';
+        }
+        break;
+
+      case 'jamiah_kabirah':
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        break;
+
+      case 'alyasin':
+        if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+          return 'الملا عبدالحي آل قمبر';
+        }
+        if (_hasMatch(lower, const ['فرهمند', 'farehmand', 'farahmand'])) {
+          return 'محسن فرهمند';
+        }
+        if (_hasMatch(lower, const ['فاني', 'fani'])) {
+          return 'علي فاني';
+        }
+        break;
+
+      case 'nahiyah':
+        if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+          return 'علي حمادي';
+        }
+        if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh'])) {
+          return 'مرتضى قريش';
+        }
+        if (_hasMatch(lower, const ['غريب', 'gharib'])) {
+          return 'الحاج حسين غريب';
+        }
+        break;
     }
-    if (lower.contains('كربلائي') || lower.contains('karbalai') || lower.contains('karbalaei')) {
-      return clean.contains('الحاج') ? 'الحاج باسم الكربلائي' : 'باسم الكربلائي';
+
+    // 2. Generic Matching against the Official Reciters Catalogue
+    if (_hasMatch(lower, const ['تمار', 'ميثم', 'tammar', 'maytham'])) {
+      return 'الشيخ ميثم التمار';
     }
-    if (lower.contains('تمار') || lower.contains('tammar') || lower.contains('maytham')) {
-      return clean.contains('الحاج') ? 'الحاج ميثم التمار' : 'ميثم التمار';
-    }
-    if (lower.contains('شاهرودي') || lower.contains('shahroudi') || lower.contains('shahrudi')) {
-      return 'الشيخ مرتضى الشاهرودي';
-    }
-    if (lower.contains('هاشمي') || lower.contains('hashimi')) {
+    if (_hasMatch(lower, const ['هاشمي', 'alhashimi', 'hashimi'])) {
       return 'السيد محمد الهاشمي';
     }
-    if (lower.contains('حمادي') || lower.contains('hammadi') || lower.contains('alhammadi')) {
-      return 'علي الحمادي';
+    if (_hasMatch(lower, const ['غريب', 'gharib', 'قرمزي', 'qirmazi'])) {
+      return 'الحاج حسين غريب';
     }
-    if (lower.contains('سماواتي') || lower.contains('samawati')) {
+    if (_hasMatch(lower, const ['حلواجي', 'halwachi', 'halawaji'])) {
+      return 'أباذر الحلواجي';
+    }
+    if (_hasMatch(lower, const ['كربلائي', 'karbalai', 'karbalaei'])) {
+      return 'باسم الكربلائي';
+    }
+    if (_hasMatch(lower, const ['شاهرودي', 'shahroudi', 'shahrudi'])) {
+      return 'الشيخ مرتضى الشاهرودي';
+    }
+    if (_hasMatch(lower, const ['سماواتي', 'samawati'])) {
       return 'مهدي سماواتي';
     }
-    if (lower.contains('غريب') || lower.contains('gharib')) {
-      return clean.contains('الحاج') ? 'الحاج حسين غريب' : 'حسين غريب';
-    }
-    if (lower.contains('فاني') || lower.contains('fani')) {
-      return 'علي فاني';
-    }
-    if (lower.contains('شبر') || lower.contains('shobbar') || lower.contains('shubbar')) {
+    if (_hasMatch(lower, const ['شبر', 'shubbar', 'shobbar'])) {
       return 'الشيخ شبر معله';
     }
-    if (lower.contains('بديري') || lower.contains('قحطان') || lower.contains('budeiri') || lower.contains('budairi')) {
+    if (_hasMatch(lower, const ['حمادي', 'hammadi', 'alhammadi'])) {
+      return 'علي حمادي';
+    }
+    if (_hasMatch(lower, const ['فاني', 'fani'])) {
+      return 'علي فاني';
+    }
+    if (_hasMatch(lower, const ['عبدالحي', 'عبد الحي', 'قمبر', 'abdelhai', 'qambar', 'qamber'])) {
+      return 'الملا عبدالحي آل قمبر';
+    }
+    if (_hasMatch(lower, const ['قريش', 'qurish', 'quresh'])) {
+      return 'مرتضى قريش';
+    }
+    if (_hasMatch(lower, const ['فرهمند', 'farehmand', 'farahmand'])) {
+      return 'محسن فرهمند';
+    }
+
+    // Additional generic reciters
+    if (_hasMatch(lower, const ['بديري', 'قحطان', 'budeiri', 'budairi'])) {
       return 'قحطان البديري';
     }
-    if (lower.contains('دشتي') || lower.contains('dashti')) {
+    if (_hasMatch(lower, const ['دشتي', 'dashti'])) {
       return 'حسين دشتي';
     }
-    if (lower.contains('معتمد') || lower.contains('muatamad') || lower.contains('motamad')) {
+    if (_hasMatch(lower, const ['معتمد', 'muatamad', 'motamad'])) {
       return 'حسين المعتمد';
     }
-    if (lower.contains('صدقي') || lower.contains('sedghi')) {
+    if (_hasMatch(lower, const ['صدقي', 'sedghi'])) {
       return 'مهدي صدقي';
     }
-    if (lower.contains('حيدري') || lower.contains('haidari')) {
+    if (_hasMatch(lower, const ['حيدري', 'haidari'])) {
       return 'حيدر المولى';
     }
-    if (lower.contains('وليد') || lower.contains('walid')) {
+    if (_hasMatch(lower, const ['وليد', 'walid'])) {
       return 'وليد المزيدي';
     }
-    if (lower.contains('حجيرات') || lower.contains('hojayrat') || lower.contains('hujairat')) {
+    if (_hasMatch(lower, const ['حجيرات', 'hojayrat', 'hujairat'])) {
       return 'أحمد الحجيرات';
     }
-    if (lower.contains('نعمان') || lower.contains('noman')) {
+    if (_hasMatch(lower, const ['نعمان', 'noman'])) {
       return 'ميرزا محمد النعمان';
     }
-    if (lower.contains('أكرف') || lower.contains('akraf')) {
+    if (_hasMatch(lower, const ['أكرف', 'akraf'])) {
       return 'الشيخ حسين الأكرف';
     }
-    if (lower.contains('كناني') || lower.contains('kinani') || lower.contains('kanani')) {
+    if (_hasMatch(lower, const ['كناني', 'kinani', 'kanani'])) {
       return 'عمار الكناني';
     }
-    if (lower.contains('قشعمي') || lower.contains('qashami')) {
+    if (_hasMatch(lower, const ['قشعمي', 'qashami'])) {
       return 'الشيخ جعفر القشعمي';
     }
 
-    // 4. Strip leftover prefixes like 'دعاء...', 'زيارة...', 'Dua_...', etc.
-    clean = clean.replaceAll(RegExp(r'^(دعاء|دعاء_|دعاء\s+|زيارة|زيارة_|Duaa?_?|Dua_?|Ziyarat_?|Zyarat_?)', caseSensitive: false), '');
-    clean = clean.replaceAll(RegExp(r'[_\-]+'), ' ').trim();
-    return clean.isNotEmpty ? clean : filename;
+    // 3. Automatic Text Sanitization Fallback
+    return _sanitizeFallback(fileName);
+  }
+
+  /// Backward-compatible helper method that delegates to [resolveOfficialReciterName]
+  static String parseReciterNameFromFilename(String filename, {String? itemKey}) {
+    return resolveOfficialReciterName(
+      itemKey: itemKey ?? '',
+      fileName: filename,
+    );
   }
 
   /// Resolve Firebase Storage path category ('Duas' or 'Zyarat') and itemKey
@@ -359,7 +822,10 @@ class FirebaseDuaAudioService {
                 nameLower.endsWith('.ogg') ||
                 !nameLower.contains('.')) {
               final url = await item.getDownloadURL();
-              final displayName = parseReciterNameFromFilename(item.name);
+              final displayName = resolveOfficialReciterName(
+                itemKey: itemKey,
+                fileName: item.name,
+              );
               reciters.add(DuaReciterItem(
                 id: item.name,
                 name: displayName,

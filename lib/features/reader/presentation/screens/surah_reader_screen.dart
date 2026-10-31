@@ -67,6 +67,8 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
   void _showAudioModeSelectionSheet(BuildContext context, Surah surah) {
     final theme = context.quranTheme;
     final isTablet = context.isTablet;
+    final audioState = ref.read(audioPlayerProvider);
+    final reciterName = audioState.currentReciter.nameArabic;
 
     showAdaptiveModal(
       context: context,
@@ -103,6 +105,14 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                   color: theme.goldAccent,
                 ),
               ),
+              const SizedBox(height: 4),
+              Text(
+                'بصوت القارئ: $reciterName',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: theme.textSecondary,
+                ),
+              ),
               const SizedBox(height: 16),
               ListTile(
                 leading: Container(
@@ -114,7 +124,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                   child: Icon(Icons.stream_rounded, color: theme.goldAccent),
                 ),
                 title: const Text('تلاوة متواصلة (ملف كامل للسورة)'),
-                subtitle: const Text('تشغيل السورة كاملاً بصوت الشيخ بدون توقف'),
+                subtitle: Text('تشغيل السورة كاملاً بصوت $reciterName بدون توقف'),
                 onTap: () {
                   Navigator.pop(context);
                   ref.read(audioPlayerProvider.notifier).playFullSurah(

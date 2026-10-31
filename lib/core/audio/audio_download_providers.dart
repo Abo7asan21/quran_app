@@ -63,7 +63,7 @@ class DownloadedSurahsNotifier extends StateNotifier<Set<String>> {
 
   Future<void> scanDownloadedFiles() async {
     final set = <String>{};
-    const reciterIds = ['alafasy', 'husary', 'minshawy', 'abdulbasit'];
+    const reciterIds = ['husary', 'minshawy', 'abdulbasit'];
     for (final rId in reciterIds) {
       for (int i = 1; i <= 114; i++) {
         if (await _service.isSurahDownloaded(rId, i)) {
