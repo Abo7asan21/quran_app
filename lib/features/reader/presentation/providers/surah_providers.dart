@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/db/app_database.dart';
 import '../../data/repositories/surah_repository_impl.dart';
 import '../../domain/entities/ayah.dart';
+import '../../domain/entities/reader_view_mode.dart';
 import '../../domain/entities/surah.dart';
 import '../../domain/repositories/surah_repository.dart';
+
+export '../../domain/entities/reader_view_mode.dart';
 
 /// AppDatabase singleton provider
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -38,6 +41,9 @@ final surahVersesProvider = FutureProvider.family<List<Ayah>, int>((ref, surahNu
   final repository = ref.watch(surahRepositoryProvider);
   return repository.getAyahsForSurah(surahNumber);
 });
+
+/// Reader active view mode: strictly Cards or Mushaf
+final readerViewModeProvider = StateProvider<ReaderViewMode>((ref) => ReaderViewMode.cards);
 
 /// Reader font size setting (range: 22.0 to 42.0 pt)
 final fontSizeProvider = StateProvider<double>((ref) => 26.0);

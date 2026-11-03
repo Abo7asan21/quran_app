@@ -10,7 +10,6 @@ import '../../domain/entities/surah.dart';
 import '../providers/surah_providers.dart';
 import '../widgets/ayah_card.dart';
 import '../widgets/basmalah_banner.dart';
-import '../widgets/mushaf_page_view.dart';
 import '../widgets/reader_settings_sheet.dart';
 
 class SurahReaderScreen extends ConsumerStatefulWidget {
@@ -30,7 +29,6 @@ class SurahReaderScreen extends ConsumerStatefulWidget {
 class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _hasAutoScrolled = false;
-  bool _isPageViewMode = false;
 
   @override
   void dispose() {
@@ -182,26 +180,15 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
         ),
         centerTitle: true,
         actions: [
-          // Full Mushaf Screen Action
+          // Single Clean View Toggle: Switch from Cards to Authentic Mushaf Mode
           IconButton(
-            icon: Icon(Icons.auto_stories_rounded, color: theme.goldAccent),
-            tooltip: 'فتح شاشة المصحف الشريف الكاملة',
+            icon: Icon(Icons.menu_book_rounded, color: theme.goldAccent),
+            tooltip: 'الانتقال إلى وضع المصحف',
             onPressed: () {
               final surah = surahAsync.asData?.value;
               final page = surah?.pageNumber ?? 1;
+              ref.read(readerViewModeProvider.notifier).state = ReaderViewMode.mushaf;
               context.push('/reader?page=$page&surah=${widget.surahNumber}');
-            },
-          ),
-          IconButton(
-            icon: Icon(
-              _isPageViewMode ? Icons.format_list_bulleted_rounded : Icons.menu_book_rounded,
-              color: theme.goldAccent,
-            ),
-            tooltip: _isPageViewMode ? 'عرض الآيات (قائمة)' : 'عرض صفحات المصحف (604 صفحة)',
-            onPressed: () {
-              setState(() {
-                _isPageViewMode = !_isPageViewMode;
-              });
             },
           ),
           IconButton(
@@ -227,10 +214,6 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                 style: TextStyle(color: theme.textSecondary),
               ),
             );
-          }
-
-          if (_isPageViewMode) {
-            return MushafPageView(initialPage: surah.pageNumber);
           }
 
           return SafeArea(

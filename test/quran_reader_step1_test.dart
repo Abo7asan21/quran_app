@@ -4,6 +4,7 @@ import 'package:quran_app/core/design_system/app_typography.dart';
 import 'package:quran_app/core/design_system/typography.dart';
 import 'package:quran_app/core/utils/quran_text_cleaner.dart';
 import 'package:quran_app/features/reader/domain/entities/ayah.dart';
+import 'package:quran_app/features/reader/domain/entities/reader_view_mode.dart';
 
 void main() {
   group('Quran Reader Step 1 - Typography and Text Sanitization', () {
@@ -85,6 +86,14 @@ void main() {
       expect(designSystemStyle.height, equals(2.15));
       expect(designSystemStyle.letterSpacing, equals(0.2));
       expect(designSystemStyle.fontSize, equals(30.0));
+    });
+
+    test('ReaderViewMode has strictly two official modes: cards and mushaf', () {
+      expect(ReaderViewMode.values.length, equals(2));
+      expect(ReaderViewMode.cards.titleArabic, equals('وضع البطاقات'));
+      expect(ReaderViewMode.mushaf.titleArabic, equals('وضع المصحف'));
+      expect(ReaderViewMode.cards.isCards, isTrue);
+      expect(ReaderViewMode.mushaf.isMushaf, isTrue);
     });
   });
 }
