@@ -31,10 +31,9 @@ class MushafBasmalaWidget extends StatelessWidget {
         'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
         textAlign: TextAlign.center,
         textDirection: TextDirection.rtl,
-        style: AppTypography.uthmaniStyle(
+        style: AppTypography.quranVerseStyle(
           fontSize: fontSize,
           color: theme.goldAccent,
-          height: 1.8,
         ),
       ),
     );

@@ -90,7 +90,7 @@ class AyahCard extends ConsumerWidget {
           onLongPress: () => _openActionSheet(context),
           borderRadius: BorderRadius.circular(14.0),
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -212,18 +212,16 @@ class AyahCard extends ConsumerWidget {
                       children: [
                         TextSpan(
                           text: _getFormattedUthmaniText(),
-                          style: AppTypography.uthmaniStyle(
+                          style: AppTypography.quranVerseStyle(
                             fontSize: fontSize,
                             color: theme.textPrimary,
-                            height: 2.1,
                           ),
                         ),
                         TextSpan(
                           text: ayah.ayahEndSymbol,
-                          style: TextStyle(
-                            fontSize: fontSize * 0.85,
+                          style: AppTypography.quranVerseStyle(
+                            fontSize: fontSize * 0.88,
                             color: theme.goldAccent,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],

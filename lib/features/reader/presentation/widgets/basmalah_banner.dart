@@ -34,10 +34,9 @@ class BasmalahBanner extends StatelessWidget {
           Text(
             'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
             textAlign: TextAlign.center,
-            style: AppTypography.uthmaniStyle(
+            style: AppTypography.quranVerseStyle(
               fontSize: 24.0,
               color: theme.textPrimary,
-              height: 1.9,
             ),
             textDirection: TextDirection.rtl,
           ),

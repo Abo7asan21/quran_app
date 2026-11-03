@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/db/quran_seeder.dart';
+import '../../../../core/utils/quran_text_cleaner.dart';
 import '../../domain/entities/ayah.dart';
 import '../../domain/entities/surah.dart';
 import '../../domain/repositories/surah_repository.dart';
@@ -61,6 +62,9 @@ class SurahRepositoryImpl implements SurahRepository {
     await _ensureSeeded();
     return db.searchVerses(query, limit: limit);
   }
+
+  @override
+  Future<List<Ayah>> getVersesBySurah(int surahNumber) => getAyahsForSurah(surahNumber);
 
   @override
   Future<List<Ayah>> getAyahsForSurah(int surahNumber) async {
@@ -183,11 +187,16 @@ class SurahRepositoryImpl implements SurahRepository {
   }
 
   Ayah _mapToAyahEntity(AyahData data) {
+    final cleanUthmani = QuranTextCleaner.formatVerseText(
+      surahNumber: data.surahNumber,
+      ayahNumber: data.ayahNumber,
+      text: data.textUthmani,
+    );
     return Ayah(
       id: data.id,
       surahNumber: data.surahNumber,
       ayahNumber: data.ayahNumber,
-      textUthmani: data.textUthmani,
+      textUthmani: cleanUthmani,
       textSimple: data.textSimple,
       textEnglish: data.textEnglish,
       pageNumber: data.pageNumber,

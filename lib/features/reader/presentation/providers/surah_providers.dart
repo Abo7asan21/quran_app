@@ -39,7 +39,7 @@ final surahVersesProvider = FutureProvider.family<List<Ayah>, int>((ref, surahNu
   return repository.getAyahsForSurah(surahNumber);
 });
 
-/// Reader font size setting (range: 20.0 to 38.0 pt)
+/// Reader font size setting (range: 22.0 to 42.0 pt)
 final fontSizeProvider = StateProvider<double>((ref) => 26.0);
 
 /// Reader toggle for showing/hiding English translations

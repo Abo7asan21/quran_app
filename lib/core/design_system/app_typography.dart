@@ -35,25 +35,36 @@ abstract final class AppTypography {
     );
   }
 
-  /// Verse view Uthmani text style powered by Amiri Quran font with line height >= 2.1 to prevent diacritic clipping
+  /// Official Quran Verse Typography
+  /// Configured with height: 2.15 to prevent any clipping of stacked tashkeel and waqf marks
+  static TextStyle quranVerseStyle({
+    required double fontSize,
+    required Color color,
+  }) {
+    return TextStyle(
+      fontFamily: uthmanicHafsFontFamily,
+      fontFamilyFallback: const ['AmiriQuran'],
+      fontSize: fontSize,
+      color: color,
+      height: 2.15, // Essential: prevents clipping of stacked tashkeel and waqf marks
+      letterSpacing: 0.2,
+    );
+  }
+
+  /// Verse view Uthmani text style powered by Amiri Quran font with line height >= 2.15 to prevent diacritic clipping
   static TextStyle uthmaniStyle({
     double fontSize = 26.0,
     Color? color,
-    double height = 2.1,
+    double height = 2.15,
   }) {
-    try {
-      return GoogleFonts.amiriQuran(
-        fontSize: fontSize,
-        color: color,
-        height: height,
-      );
-    } catch (_) {
-      return GoogleFonts.amiri(
-        fontSize: fontSize,
-        color: color,
-        height: height,
-      );
-    }
+    return TextStyle(
+      fontFamily: uthmanicHafsFontFamily,
+      fontFamilyFallback: const ['AmiriQuran'],
+      fontSize: fontSize,
+      color: color,
+      height: height,
+      letterSpacing: 0.2,
+    );
   }
 
   /// Latin translation text style powered by Inter
