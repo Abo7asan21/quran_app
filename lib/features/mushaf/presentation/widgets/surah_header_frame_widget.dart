@@ -19,12 +19,12 @@ class SurahHeaderFrameWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 4.0),
+      margin: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 2.0),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: 600.0,
-            maxHeight: 110.0,
+            maxWidth: 500.0,
+            maxHeight: 62.0,
           ),
           child: AspectRatio(
             aspectRatio: 1289 / 538,

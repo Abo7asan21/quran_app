@@ -25,16 +25,15 @@ class MushafBasmalaWidget extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 16.0),
+      padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 12.0),
       alignment: Alignment.center,
       child: Text(
         'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
         textAlign: TextAlign.center,
         textDirection: TextDirection.rtl,
-        style: AppTypography.uthmaniStyle(
+        style: AppTypography.quranVerseStyle(
           fontSize: fontSize,
           color: theme.goldAccent,
-          height: 1.8,
         ),
       ),
     );

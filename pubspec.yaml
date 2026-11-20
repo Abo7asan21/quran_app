@@ -80,6 +80,15 @@ flutter:
     - assets/texts/duas/
     - assets/texts/Zyarat/
     - assets/database/
+    - assets/fonts/
+
+  fonts:
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf
 
 flutter_launcher_icons:
   android: "launcher_icon"

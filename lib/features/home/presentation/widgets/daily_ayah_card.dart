@@ -70,10 +70,9 @@ class DailyAyahCard extends ConsumerWidget {
                       '${QuranTextCleaner.formatVerseText(surahNumber: data.ayah.surahNumber, ayahNumber: data.ayah.ayahNumber, text: data.ayah.textUthmani)}${data.ayah.ayahEndSymbol}',
                       textAlign: TextAlign.center,
                       textDirection: TextDirection.rtl,
-                      style: AppTypography.uthmaniStyle(
+                      style: AppTypography.quranVerseStyle(
                         fontSize: 22.0,
                         color: theme.textPrimary,
-                        height: 2.1,
                       ),
                     ),
                   ),

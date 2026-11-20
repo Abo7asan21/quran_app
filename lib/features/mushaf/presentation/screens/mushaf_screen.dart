@@ -10,8 +10,7 @@ import '../../../reader/domain/entities/ayah.dart';
 import '../../../reader/presentation/providers/surah_providers.dart';
 import '../../domain/models/mushaf_reading_mode.dart';
 import '../providers/mushaf_providers.dart';
-import '../widgets/ayah_context_menu_sheet.dart';
-import '../widgets/ayah_note_editor_sheet.dart';
+import '../widgets/ayah_action_popover.dart';
 import '../widgets/floating_audio_player_overlay.dart';
 import '../widgets/microphone_recitation_sheet.dart';
 import '../widgets/mushaf_full_surah_view.dart';
@@ -20,7 +19,6 @@ import '../widgets/mushaf_page_image_view.dart';
 import '../widgets/mushaf_page_text_view.dart';
 import '../widgets/mushaf_range_playback_sheet.dart';
 import '../widgets/mushaf_reading_settings_sheet.dart';
-import '../widgets/mushaf_tafsir_sheet.dart';
 
 class MushafScreen extends ConsumerStatefulWidget {
   final int? initialPage;
@@ -189,17 +187,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       error: (_, __) => '${ayah.surahNumber}',
     );
 
-    showAdaptiveModal(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => AyahContextMenuSheet(
-        ayah: ayah,
-        surahName: surahName,
-        onOpenTafsir: () => _openTafsirSheet(ayah, surahName),
-        onOpenNotes: () => _openNotesEditor(ayah, surahName),
-        onOpenRangePlayback: () => _openRangePlaybackSheet(ayah, surahName),
-      ),
+    AyahActionPopover.show(
+      context,
+      ayah: ayah,
+      surahName: surahName,
+      onDismissed: () {
+        if (mounted) {
+          ref.read(selectedAyahProvider.notifier).state = null;
+        }
+      },
     );
   }
 
@@ -213,18 +209,16 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
       error: (_, __) => '${ayah.surahNumber}',
     );
 
-    showAdaptiveModal(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => AyahContextMenuSheet(
-        ayah: ayah,
-        surahName: surahName,
-        pageAyahs: pageAyahs,
-        onOpenTafsir: () => _openTafsirSheet(ayah, surahName, pageAyahs),
-        onOpenNotes: () => _openNotesEditor(ayah, surahName),
-        onOpenRangePlayback: () => _openRangePlaybackSheet(ayah, surahName),
-      ),
+    AyahActionPopover.show(
+      context,
+      ayah: ayah,
+      surahName: surahName,
+      pageAyahs: pageAyahs,
+      onDismissed: () {
+        if (mounted) {
+          ref.read(selectedAyahProvider.notifier).state = null;
+        }
+      },
     );
   }
 
@@ -245,31 +239,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
         ),
       );
     }
-  }
-
-  void _openTafsirSheet(Ayah ayah, String surahName, [List<Ayah>? pageAyahs]) {
-    showAdaptiveModal(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => MushafTafsirSheet(
-        initialAyah: ayah,
-        surahName: surahName,
-        pageAyahs: pageAyahs,
-      ),
-    );
-  }
-
-  void _openNotesEditor(Ayah ayah, String surahName) {
-    showAdaptiveModal(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => AyahNoteEditorSheet(
-        ayah: ayah,
-        surahName: surahName,
-      ),
-    );
   }
 
   void _openRangePlaybackSheet(Ayah ayah, String surahName) {
@@ -533,10 +502,18 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                           ],
                         ),
 
-                        // Left-aligned actions: Search & Bookmark Toggle
+                        // Left-aligned actions: Switch to Cards, Search & Bookmark Toggle
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            IconButton(
+                              icon: const Icon(Icons.format_list_bulleted_rounded, color: Colors.white, size: 22.0),
+                              tooltip: 'الانتقال إلى وضع البطاقات',
+                              onPressed: () {
+                                ref.read(readerViewModeProvider.notifier).state = ReaderViewMode.cards;
+                                context.push('/mushaf/surah/$_currentSurah?ayah=1');
+                              },
+                            ),
                             IconButton(
                               icon: const Icon(Icons.search_rounded, color: Colors.white, size: 24.0),
                               tooltip: 'البحث في القرآن الكريم',
@@ -719,6 +696,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     }
 
     // --- MODES 1 & 2: TEXT & FULL SURAH VIEW ---
+    final showOuterToolbars = !isFocusMode && settings.readingMode != MushafReadingMode.decoratedText;
+
     return Scaffold(
       backgroundColor: const Color(0xFF0A0C0E), // High contrast dark Mushaf canvas
       body: SafeArea(
@@ -730,7 +709,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
             Column(
               children: [
                 // Top spacing when toolbar is visible
-                if (!isFocusMode) const SizedBox(height: 56.0),
+                if (showOuterToolbars) const SizedBox(height: 56.0),
 
                 // Main Reading Area based on reading mode
                 Expanded(
@@ -756,6 +735,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                         child: MushafPageTextView(
                                           pageNumber: rightPage,
                                           onAyahTap: _onAyahTapped,
+                                          onSearchTap: _openIndexAndSearchSheet,
+                                          onSettingsTap: _openReadingSettingsSheet,
                                         ),
                                       ),
                                       Container(
@@ -767,6 +748,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                         child: MushafPageTextView(
                                           pageNumber: leftPage,
                                           onAyahTap: _onAyahTapped,
+                                          onSearchTap: _openIndexAndSearchSheet,
+                                          onSettingsTap: _openReadingSettingsSheet,
                                         ),
                                       ),
                                     ],
@@ -785,6 +768,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                   return MushafPageTextView(
                                     pageNumber: pageNum,
                                     onAyahTap: _onAyahTapped,
+                                    onSearchTap: _openIndexAndSearchSheet,
+                                    onSettingsTap: _openReadingSettingsSheet,
                                   );
                                 },
                               ),
@@ -792,12 +777,12 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                 ),
 
                 // Bottom spacing when footer is visible
-                if (!isFocusMode) const SizedBox(height: 48.0),
+                if (showOuterToolbars) const SizedBox(height: 48.0),
               ],
             ),
 
             // 2. Top Liquid Glass Compact Toolbar
-            if (!isFocusMode)
+            if (showOuterToolbars)
               Positioned(
                 top: 0,
                 left: 0,
@@ -838,6 +823,14 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                                 icon: Icon(Icons.menu_book_rounded, color: theme.goldAccent, size: 22),
                                 tooltip: 'الفهرس والبحث',
                                 onPressed: _openIndexAndSearchSheet,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.format_list_bulleted_rounded, color: Colors.white, size: 22),
+                                tooltip: 'الانتقال إلى وضع البطاقات',
+                                onPressed: () {
+                                  ref.read(readerViewModeProvider.notifier).state = ReaderViewMode.cards;
+                                  context.push('/mushaf/surah/$_currentSurah?ayah=1');
+                                },
                               ),
                             ],
                           ),
@@ -895,7 +888,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
               ),
 
             // 3. Bottom Discreet Liquid Glass Page Indicator & Controls
-            if (!isFocusMode)
+            if (showOuterToolbars)
               Positioned(
                 bottom: 0,
                 left: 0,

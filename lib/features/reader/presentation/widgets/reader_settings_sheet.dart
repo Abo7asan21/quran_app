@@ -79,10 +79,10 @@ class ReaderSettingsSheet extends ConsumerWidget {
               ],
             ),
             Slider(
-              value: fontSize,
-              min: 20.0,
-              max: 38.0,
-              divisions: 18,
+              value: fontSize.clamp(22.0, 42.0),
+              min: 22.0,
+              max: 42.0,
+              divisions: 20,
               activeColor: theme.goldAccent,
               inactiveColor: theme.borderColor,
               onChanged: (val) {
