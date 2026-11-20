@@ -15,6 +15,7 @@ import '../widgets/occasion_banner_card.dart';
 import '../widgets/prayer_widget_card.dart';
 import '../widgets/quick_stats_row.dart';
 import '../widgets/reels_shortcut_card.dart';
+import '../widgets/research_shortcut_card.dart';
 
 class HomeDashboardScreen extends ConsumerWidget {
   const HomeDashboardScreen({super.key});
@@ -178,7 +179,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                 const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Column 1: Continue Reading + Next Prayer
+                    // Column 1: Continue Reading + Next Prayer + Research
                     Expanded(
                       flex: 5,
                       child: Column(
@@ -186,6 +187,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                         children: [
                           ContinueReadingCard(),
                           PrayerWidgetCard(),
+                          ResearchShortcutCard(),
                         ],
                       ),
                     ),
@@ -208,6 +210,7 @@ class HomeDashboardScreen extends ConsumerWidget {
               ] else ...[
                 // Single-column feed on Mobile phones
                 const PrayerWidgetCard(),
+                const ResearchShortcutCard(),
                 const ReelsShortcutCard(),
                 const ContinueReadingCard(),
                 const DailyAyahCard(),

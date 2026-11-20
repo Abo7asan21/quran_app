@@ -61,6 +61,17 @@ class IslamicDrawer extends ConsumerWidget {
         },
       ),
 
+      // 2c. Quranic Research & Articles Library
+      DrawerGridItem(
+        title: 'الأبحاث القرآنية',
+        icon: Icons.school_rounded,
+        gradientColors: const [Color(0xFF0F766E), Color(0xFF14B8A6)],
+        onTap: () {
+          Navigator.pop(context);
+          context.push('/research');
+        },
+      ),
+
       // 3. Duas & Ziyarat
       DrawerGridItem(
         title: 'الأدعية والزيارات',

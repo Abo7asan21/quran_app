@@ -12,6 +12,8 @@ import '../../features/prayer/presentation/screens/prayer_times_screen.dart';
 import '../../features/reader/presentation/screens/quran_index_screen.dart';
 import '../../features/reader/presentation/screens/surah_reader_screen.dart';
 import '../../features/reels/presentation/screens/reels_screen.dart';
+import '../../features/research/presentation/screens/article_detail_screen.dart';
+import '../../features/research/presentation/screens/research_library_screen.dart';
 import '../../features/tasbeeh/presentation/screens/tasbeeh_screen.dart';
 import 'main_shell_screen.dart';
 
@@ -197,6 +199,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) {
               final duaId = state.pathParameters['id'] ?? 'kumayl';
               return DuaDetailScreen(duaId: duaId);
+            },
+          ),
+        ],
+      ),
+
+      // Quranic Research & Articles Library Route
+      GoRoute(
+        path: '/research',
+        name: 'research',
+        builder: (context, state) => const ResearchLibraryScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            name: 'research_detail',
+            builder: (context, state) {
+              final id = state.pathParameters['id'] ?? 'earth_seven';
+              return ArticleDetailScreen(articleId: id);
             },
           ),
         ],
