@@ -52,3 +52,4 @@ tool/packs/*.db
 tool/sources/*.db
 assets/database/tafseer.db-wal
 assets/database/tafseer.db
+assets/database/tafseer.db
