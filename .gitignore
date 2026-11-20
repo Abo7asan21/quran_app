@@ -51,4 +51,4 @@ app.*.map.json
 tool/packs/*.db
 tool/sources/*.db
 assets/database/tafseer.db-wal
-assets/database/tafseer.db-shm
+assets/database/tafseer.db

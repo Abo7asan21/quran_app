@@ -1,27 +1,38 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Dynamic Scholarly Research Scraper & Importer (محرك استيراد وتوثيق الأبحاث القرآنية)
-==================================================================================
-Modular scholarly source engine to fetch, parse, and import articles from multiple
-Islamic scholars and scholarly portals (e.g. Hoda Al-Huda, Hawzah portals, academic sites)
-into the app's local SQLite database ('assets/database/research.db') with FTS5 search index.
+Targeted Quranic Research Scraper & Citation Parser for Sheikh Muhammad Sanqoor
+==============================================================================
+Scrapes authentic Quranic research and studies by سماحة الشيخ محمد صنقور from:
+https://hodaalquran.com/book/237 (كتاب: شؤون قرآنية)
 
-Usage:
-    python tool/fetch_research.py --author "سماحة الشيخ محمد صنقور" --url "https://al-hodaonline.com/article/123"
-    python tool/fetch_research.py --author "مركز الأبحاث العقائدية" --url "sample.html" --category "علوم القرآن"
+Features:
+1. Targeted Scraping:
+   - Fetches the table of contents index for book 237.
+   - Parses each article: Title, Content body, Date, Category, and Author.
+2. Robust Quranic Citation Parser:
+   - Identifies citations across text & footnotes:
+     * "سورة [Name] آية رقم [Num]"
+     * "سورة [Name] / [Num]"
+     * "[Surah Number]:[Ayah Number]"
+   - Normalizes Arabic surah names into standard 'surah:ayah' comma-separated list.
+3. Batch Processing & Safety:
+   - Uses INSERT OR REPLACE (preserving canonical IDs for existing 13 articles).
+   - Commits every 5 articles.
+   - Executes VACUUM on finish.
+4. Summary Report:
+   - Outputs: "Successfully populated [X] articles by Sheikh Sanqour."
 """
 
 import os
 import re
 import sys
+import time
 import html
-import hashlib
 import sqlite3
 import argparse
-import urllib.request
-import urllib.parse
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Optional, Tuple, Set
+from concurrent.futures import ThreadPoolExecutor
 
 # Fix Windows console UTF-8 output
 if sys.platform.startswith("win"):
@@ -31,104 +42,284 @@ if sys.platform.startswith("win"):
     except Exception:
         pass
 
+# Ensure Flutter Python site-packages are loaded if needed
+site_pkgs = r"C:\Users\Abo7asoon\develop\flutter\bin\Lib\site-packages"
+if os.path.exists(site_pkgs) and site_pkgs not in sys.path:
+    sys.path.append(site_pkgs)
 
-def clean_html(raw_html: str) -> str:
-    """Strips HTML tags and normalizes whitespace while preserving paragraphs."""
-    if not raw_html:
+import requests
+from bs4 import BeautifulSoup
+
+# Paths
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+DB_PATH = os.path.join(PROJECT_ROOT, "assets", "database", "research.db")
+
+BASE_URL = "https://hodaalquran.com"
+SANQOOR_BOOK_URL = "https://hodaalquran.com/book/237"
+SANQOOR_AUTHOR_NAME = "سماحة الشيخ محمد صنقور"
+SANQOOR_IMAGE_PATH = "assets/images/research/sheikh_sanqoor.jpg"
+SANQOOR_SOURCE = "حوزة الهدى للدراسات الإسلامية - كتاب: شؤون قرآنية"
+
+# 114 Surahs with comprehensive Arabic name mappings and aliases
+SURAH_DEFINITIONS = [
+    (1, "الفاتحة", ["فاتحة", "الحمد", "أم الكتاب"]),
+    (2, "البقرة", ["بقرة"]),
+    (3, "آل عمران", ["ال عمران", "عمران"]),
+    (4, "النساء", ["نساء"]),
+    (5, "المائدة", ["مائدة"]),
+    (6, "الأنعام", ["الانعام", "انعام"]),
+    (7, "الأعراف", ["الاعراف", "اعراف"]),
+    (8, "الأنفال", ["الانفال", "انفال"]),
+    (9, "التوبة", ["توبة", "براءة"]),
+    (10, "يونس", []),
+    (11, "هود", []),
+    (12, "يوسف", []),
+    (13, "الرعد", ["رعد"]),
+    (14, "إبراهيم", ["ابراهيم"]),
+    (15, "الحجر", ["حجر"]),
+    (16, "النحل", ["نحل"]),
+    (17, "الإسراء", ["الاسراء", "اسراء", "بني إسرائيل", "بني اسرائيل"]),
+    (18, "الكهف", ["كهف"]),
+    (19, "مريم", []),
+    (20, "طه", []),
+    (21, "الأنبياء", ["الانبياء", "انبياء"]),
+    (22, "الحج", ["حج"]),
+    (23, "المؤمنون", ["مؤمنون"]),
+    (24, "النور", ["نور"]),
+    (25, "الفرقان", ["فرقان"]),
+    (26, "الشعراء", ["شعراء"]),
+    (27, "النمل", ["نمل"]),
+    (28, "القصص", ["قصص"]),
+    (29, "العنكبوت", ["عنكبوت"]),
+    (30, "الروم", ["روم"]),
+    (31, "لقمان", []),
+    (32, "السجدة", ["سجدة"]),
+    (33, "الأحزاب", ["الاحزاب", "احزاب"]),
+    (34, "سبأ", ["سبا"]),
+    (35, "فاطر", []),
+    (36, "يس", ["ياسين"]),
+    (37, "الصافات", ["صافات"]),
+    (38, "ص", ["صاد"]),
+    (39, "الزمر", ["زمر"]),
+    (40, "غافر", ["المؤمن", "مؤمن"]),
+    (41, "فصلت", []),
+    (42, "الشورى", ["شورى"]),
+    (43, "الزخرف", ["زخرف"]),
+    (44, "الدخان", ["دخان"]),
+    (45, "الجاثية", ["جاثية"]),
+    (46, "الأحقاف", ["الاحقاف", "احقاف"]),
+    (47, "محمد", []),
+    (48, "الفتح", ["فتح"]),
+    (49, "الحجرات", ["حجرات"]),
+    (50, "ق", ["قاف"]),
+    (51, "الذاريات", ["ذاريات"]),
+    (52, "الطور", ["طور"]),
+    (53, "النجم", ["نجم"]),
+    (54, "القمر", ["قمر"]),
+    (55, "الرحمن", ["رحمن"]),
+    (56, "الواقعة", ["واقعة"]),
+    (57, "الحديد", ["حديد"]),
+    (58, "المجادلة", ["مجادلة"]),
+    (59, "الحشر", ["حشر"]),
+    (60, "الممتحنة", ["ممتحنة"]),
+    (61, "الصف", ["صف"]),
+    (62, "الجمعة", ["جمعة"]),
+    (63, "المنافقون", ["منافقون"]),
+    (64, "التغابن", ["تغابن"]),
+    (65, "الطلاق", ["طلاق"]),
+    (66, "التحريم", ["تحريم"]),
+    (67, "الملك", ["ملك"]),
+    (68, "القلم", ["قلم", "ن"]),
+    (69, "الحاقة", ["حاقة"]),
+    (70, "المعارج", ["معارج"]),
+    (71, "نوح", []),
+    (72, "الجن", ["جن"]),
+    (73, "المزمل", ["مزمل"]),
+    (74, "المدثر", ["مدثر"]),
+    (75, "القيامة", ["قيامة"]),
+    (76, "الإنسان", ["الانسان", "انسان", "الدهر", "دهر"]),
+    (77, "المرسلات", ["مرسلات"]),
+    (78, "النبأ", ["النبأ", "النبا", "نبا"]),
+    (79, "النازعات", ["نازعات"]),
+    (80, "عبس", []),
+    (81, "التكوير", ["تكوير"]),
+    (82, "الانفطار", ["انفطار"]),
+    (83, "المطففين", ["مطففين"]),
+    (84, "الانشقاق", ["انشقاق"]),
+    (85, "البروج", ["بروج"]),
+    (86, "الطارق", ["طارق"]),
+    (87, "الأعلى", ["الاعلى", "اعلى"]),
+    (88, "الغاشية", ["غاشية"]),
+    (89, "الفجر", ["فجر"]),
+    (90, "البلد", ["بلد"]),
+    (91, "الشمس", ["شمس"]),
+    (92, "الليل", ["ليل"]),
+    (93, "الضحى", ["ضحى"]),
+    (94, "الشرح", ["شرح", "الانشراح", "انشراح"]),
+    (95, "التين", ["تين"]),
+    (96, "العلق", ["علق"]),
+    (97, "القدر", ["قدر"]),
+    (98, "البينة", ["بينة"]),
+    (99, "الزلزلة", ["زلزلة"]),
+    (100, "العاديات", ["عاديات"]),
+    (101, "القارعة", ["قارعة"]),
+    (102, "التكاثر", ["تكاثر"]),
+    (103, "العصر", ["عصر"]),
+    (104, "الهمزة", ["همزة"]),
+    (105, "الفيل", ["فيل"]),
+    (106, "قريش", []),
+    (107, "الماعون", ["ماعون"]),
+    (108, "الكوثر", ["كوثر"]),
+    (109, "الكافرون", ["كافرون"]),
+    (110, "النصر", ["نصر"]),
+    (111, "المسد", ["مسد", "تبت"]),
+    (112, "الإخلاص", ["الاخلاص", "اخلاص", "التوحيد", "توحيد"]),
+    (113, "الفلق", ["فلق"]),
+    (114, "الناس", ["ناس"]),
+]
+
+
+def normalize_arabic(text: str) -> str:
+    """Removes diacritics and unifies Arabic letter variants for robust matching."""
+    if not text:
         return ""
-    # Remove script, style, head, noscript elements
-    cleaned = re.sub(r'<(script|style|head|noscript)[^>]*>.*?</\1>', '', raw_html, flags=re.DOTALL | re.IGNORECASE)
-    # Convert <br>, <p>, <div>, <h1>-<h6> to linebreaks
-    cleaned = re.sub(r'<(?:br|p|div|h[1-6]|li)[^>]*>', '\n', cleaned, flags=re.IGNORECASE)
-    # Remove all remaining HTML tags
-    cleaned = re.sub(r'<[^>]+>', '', cleaned)
-    # Unescape HTML entities
-    cleaned = html.unescape(cleaned)
-    # Clean excessive whitespace and blank lines
-    lines = [line.strip() for line in cleaned.splitlines()]
-    result = []
-    prev_blank = False
-    for line in lines:
-        if line:
-            result.append(line)
-            prev_blank = False
-        elif not prev_blank:
-            result.append("")
-            prev_blank = True
-    return "\n".join(result).strip()
+    # Strip tashkeel and tatweel
+    s = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text)
+    # Normalize alef variants
+    s = s.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ٱ", "ا")
+    # Normalize teh marbuta and alef maksura
+    s = s.replace("ة", "ه").replace("ى", "ي")
+    # Remove extra spaces and punctuation
+    s = re.sub(r"[\(\)\[\]\{\}«»\"'،,\.\-_/:\\]", " ", s)
+    return " ".join(s.split()).strip()
 
 
-SURAH_NAME_TO_INDEX = {
-    "الفاتحة": 1, "البقرة": 2, "آل عمران": 3, "النساء": 4, "المائدة": 5, "الأنعام": 6,
-    "الأعراف": 7, "الأنفال": 8, "التوبة": 9, "يونس": 10, "هود": 11, "يوسف": 12,
-    "الرعد": 13, "إبراهيم": 14, "الحجر": 15, "النحل": 16, "الإسراء": 17, "الكهف": 18,
-    "مريم": 19, "طه": 20, "الأنبياء": 21, "الحج": 22, "المؤمنون": 23, "النور": 24,
-    "الفرقان": 25, "الشعراء": 26, "النمل": 27, "القصص": 28, "العنكبوت": 29, "الروم": 30,
-    "لقمان": 31, "السجدة": 32, "الأحزاب": 33, "سبأ": 34, "فاطر": 35, "يس": 36,
-    "الصافات": 37, "ص": 38, "الزمر": 39, "غافر": 40, "فصلت": 41, "الشورى": 42,
-    "الزخرف": 43, "الدخان": 44, "الجاثية": 45, "الأحقاف": 46, "محمد": 47, "الفتح": 48,
-    "الحجرات": 49, "ق": 50, "الذاريات": 51, "الطور": 52, "النجم": 53, "القمر": 54,
-    "الرحمن": 55, "الواقعة": 56, "الحديد": 57, "المجادلة": 58, "الحشر": 59, "الممتحنة": 60,
-    "الصف": 61, "الجمعة": 62, "المنافقون": 63, "التغابن": 64, "الطلاق": 65, "التحريم": 66,
-    "الملك": 67, "القلم": 68, "الحاقة": 69, "المعارج": 70, "نوح": 71, "الجن": 72,
-    "المزمل": 73, "المدثر": 74, "القيامة": 75, "الإنسان": 76, "المرسلات": 77, "النبأ": 78,
-    "النازعات": 79, "عبس": 80, "التكوير": 81, "الانفطار": 82, "المطففين": 83, "الانشقاق": 84,
-    "البروج": 85, "الطارق": 86, "الأعلى": 87, "الغاشية": 88, "الفجر": 89, "البلد": 90,
-    "الشمس": 91, "الليل": 92, "الضحى": 93, "الشرح": 94, "التين": 95, "العلق": 96,
-    "القدر": 97, "البينة": 98, "الزلزلة": 99, "العاديات": 100, "القارعة": 101, "التكاثر": 102,
-    "العصر": 103, "الهمزة": 104, "الفيل": 105, "قريش": 106, "الماعون": 107, "الكوثر": 108,
-    "الكافرون": 109, "النصر": 110, "المسد": 111, "الإخلاص": 112, "الفلق": 113, "الناس": 114
-}
+# Build Surah lookup dictionary
+SURAH_LOOKUP: Dict[str, int] = {}
+for surah_num, canonical_name, aliases in SURAH_DEFINITIONS:
+    all_names = [canonical_name] + aliases
+    for n in all_names:
+        norm = normalize_arabic(n)
+        SURAH_LOOKUP[norm] = surah_num
+        # Also map without 'ال' if it starts with it
+        if norm.startswith("ال") and len(norm) > 2:
+            SURAH_LOOKUP[norm[2:]] = surah_num
 
 
-def extract_linked_verses(text: str) -> List[str]:
+def resolve_surah_name(raw_name: str) -> Optional[int]:
+    """Matches raw Arabic surah name to its 1..114 index."""
+    norm = normalize_arabic(raw_name)
+    if not norm:
+        return None
+
+    # 1. Exact match
+    if norm in SURAH_LOOKUP:
+        return SURAH_LOOKUP[norm]
+
+    # 2. Match with first word or two words (e.g. "ال عمران", "بني اسرائيل")
+    tokens = norm.split()
+    if len(tokens) >= 2:
+        two_words = f"{tokens[0]} {tokens[1]}"
+        if two_words in SURAH_LOOKUP:
+            return SURAH_LOOKUP[two_words]
+    if tokens and tokens[0] in SURAH_LOOKUP:
+        return SURAH_LOOKUP[tokens[0]]
+
+    return None
+
+
+def extract_quranic_citations(text: str) -> List[str]:
     """
-    Scans text for Quranic citations and formats them as standard 'Surah:Ayah' references.
-    Examples:
-        - "سورة الطلاق / 12" -> "65:12"
-        - "سورة البقرة آية 255" -> "2:255"
-        - "65:12" -> "65:12"
+    Scans text and footnotes for Quranic citations and formats them as standard 'surah:ayah' strings.
+    Handles:
+      - "سورة الطلاق آية رقم 12" -> "65:12"
+      - "سورة الإسراء / 85" -> "17:85"
+      - "سورة البقرة: 255" -> "2:255"
+      - "65:12" -> "65:12"
     """
     found: List[str] = []
-    seen = set()
+    seen: Set[str] = set()
 
-    # Pattern 1: Direct digits "65:12"
-    direct_matches = re.findall(r'\b([1-9][0-9]?|10[0-9]|11[0-4]):([1-9][0-9]{0,2})\b', text)
-    for surah_str, ayah_str in direct_matches:
-        ref = f"{int(surah_str)}:{int(ayah_str)}"
-        if ref not in seen:
-            seen.add(ref)
-            found.append(ref)
-
-    # Pattern 2: Arabic notation: "سورة [الاسم] / [رقم]" or "سورة [الاسم] آية [رقم]"
-    surah_pattern = r'سورة\s+([\u0621-\u064A\s]+?)\s*(?:/|آية|الآية|\:)\s*([0-9\u0660-\u0669]+)'
-    for match in re.finditer(surah_pattern, text):
-        raw_name = match.group(1).strip()
-        raw_num = match.group(2).strip()
-
-        # Convert Arabic-Indic digits if any
-        num_str = raw_num.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789'))
-
-        # Match known surah
-        matched_idx = None
-        for name, idx in SURAH_NAME_TO_INDEX.items():
-            if name == raw_name or name in raw_name or raw_name in name:
-                matched_idx = idx
-                break
-
-        if matched_idx and num_str.isdigit():
-            ref = f"{matched_idx}:{num_str}"
+    def add_ref(surah: int, ayah: int):
+        if 1 <= surah <= 114 and 1 <= ayah <= 286:
+            ref = f"{surah}:{ayah}"
             if ref not in seen:
                 seen.add(ref)
                 found.append(ref)
 
+    # 1. Direct digits pattern: e.g. "65:12" or "2:255"
+    digit_pattern = r"\b([1-9][0-9]?|10[0-9]|11[0-4]):([1-9][0-9]{0,2})\b"
+    for m in re.finditer(digit_pattern, text):
+        add_ref(int(m.group(1)), int(m.group(2)))
+
+    # 2. Arabic pattern: "سورة [الاسم] [فاصل/آية/رقم] [العدد]"
+    # Handles Arabic and Eastern Arabic digits
+    arabic_pattern = (
+        r"سورة\s+([\u0621-\u064A\s]{2,30}?)\s*"
+        r"(?:/|:|\bآية\s*رقم\b|\bالآية\s*رقم\b|\bآية\b|\bالآية\b)\s*"
+        r"([0-9\u0660-\u0669]{1,3})"
+    )
+    for m in re.finditer(arabic_pattern, text):
+        raw_name = m.group(1).strip()
+        raw_num = m.group(2).strip()
+
+        # Convert Eastern-Arabic numerals to standard digits
+        num_str = raw_num.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+        if not num_str.isdigit():
+            continue
+
+        ayah_num = int(num_str)
+        surah_idx = resolve_surah_name(raw_name)
+        if surah_idx:
+            add_ref(surah_idx, ayah_num)
+
     return found
 
 
-def ensure_tables(conn: sqlite3.Connection):
+# Mapping of book chapters to app categories
+CHAPTER_CATEGORY_MAP = {
+    "الفصل الأول": "علوم القرآن",
+    "الفصل الثاني": "قصص القرآن",
+    "الفصل الثالث": "القرآن وأهل البيت",
+    "الفصل الرابع": "علوم القرآن",
+    "الفصل الخامس": "علوم القرآن",
+    "الفصل السادس": "تاريخ القرآن",
+    "الفصل السابع": "مفردات القرآن",
+    "الفصل الثامن": "أسباب النزول",
+}
+
+# 13 Existing canonical articles to preserve IDs and categories
+CANONICAL_EXISTING = {
+    "الأرضون سبع": ("earth_seven", "علوم القرآن"),
+    "حديث الثقلين": ("thaqalayn_hadith", "القرآن وأهل البيت"),
+    "آية التطهير": ("tatheer_verse", "القرآن وأهل البيت"),
+    "ذي القرنين": ("dhul_qarnayn", "قصص القرآن"),
+    "أيوب": ("ayyub_patience", "قصص القرآن"),
+    "مريم": ("maryam_elevation", "أعلام القرآن"),
+    "لقمان": ("luqman_wisdom", "قصص القرآن"),
+    "الكوثر": ("kawthar_revelation", "أسباب النزول"),
+    "آية الولاية": ("wilayah_verse", "القرآن وأهل البيت"),
+    "اليم": ("yamm_bahr_semantics", "مفردات القرآن"),
+    "الفرقان": ("furqan_concept", "علوم القرآن"),
+    "جمع القرآن": ("quran_compilation_history", "تاريخ القرآن"),
+    "أحكام التجويد": ("tajweed_philosophy", "علم التجويد"),
+}
+
+
+def resolve_canonical_id(title: str, content_id: str, default_cat: str) -> Tuple[str, str]:
+    """Preserves canonical article ID and category for the 13 foundational articles."""
+    norm_title = normalize_arabic(title)
+    for key, (canonical_id, cat) in CANONICAL_EXISTING.items():
+        if normalize_arabic(key) in norm_title:
+            return canonical_id, cat
+    return f"sanqoor_{content_id}", default_cat
+
+
+def ensure_db_schema(conn: sqlite3.Connection):
     """Ensures articles table, fts5 virtual table, and sync triggers exist."""
     cur = conn.cursor()
-    cur.execute('''
+    cur.execute("""
     CREATE TABLE IF NOT EXISTS articles (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
@@ -140,9 +331,9 @@ def ensure_tables(conn: sqlite3.Connection):
         image_url TEXT,
         linked_verses TEXT
     );
-    ''')
+    """)
 
-    cur.execute('''
+    cur.execute("""
     CREATE VIRTUAL TABLE IF NOT EXISTS articles_fts USING fts5(
         title,
         content,
@@ -150,195 +341,262 @@ def ensure_tables(conn: sqlite3.Connection):
         content='articles',
         content_rowid='rowid'
     );
-    ''')
+    """)
 
-    cur.execute('''
+    cur.execute("""
     CREATE TRIGGER IF NOT EXISTS articles_ai AFTER INSERT ON articles BEGIN
       INSERT INTO articles_fts(rowid, title, content, author) 
       VALUES (new.rowid, new.title, new.content, new.author);
     END;
-    ''')
-    cur.execute('''
+    """)
+
+    cur.execute("""
     CREATE TRIGGER IF NOT EXISTS articles_ad AFTER DELETE ON articles BEGIN
       INSERT INTO articles_fts(articles_fts, rowid, title, content, author) 
       VALUES('delete', old.rowid, old.title, old.content, old.author);
     END;
-    ''')
-    cur.execute('''
+    """)
+
+    cur.execute("""
     CREATE TRIGGER IF NOT EXISTS articles_au AFTER UPDATE ON articles BEGIN
       INSERT INTO articles_fts(articles_fts, rowid, title, content, author) 
       VALUES('delete', old.rowid, old.title, old.content, old.author);
       INSERT INTO articles_fts(rowid, title, content, author) 
       VALUES (new.rowid, new.title, new.content, new.author);
     END;
-    ''')
+    """)
     conn.commit()
 
 
-def fetch_url_content(source_url: str) -> str:
-    """Fetches HTML content from URL or reads from local file."""
-    if os.path.exists(source_url):
-        with open(source_url, "r", encoding="utf-8", errors="replace") as f:
-            return f.read()
+def fetch_sanqoor_toc(session: requests.Session) -> List[Dict]:
+    """Fetches the table of contents from book 237 and builds an ordered list of articles with chapters."""
+    print(f"[*] Fetching book index: {SANQOOR_BOOK_URL}")
+    res = session.get(SANQOOR_BOOK_URL, timeout=15)
+    res.raise_for_status()
+    soup = BeautifulSoup(res.text, "html.parser")
 
-    req = urllib.request.Request(
-        source_url,
-        headers={
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/115.0.0.0 Safari/537.36"
-            )
-        }
-    )
-    with urllib.request.urlopen(req, timeout=15) as response:
-        charset = response.headers.get_content_charset() or "utf-8"
-        return response.read().decode(charset, errors="replace")
+    items = []
+    current_chapter = "الفصل الأول"
+    current_category = CHAPTER_CATEGORY_MAP.get(current_chapter, "علوم القرآن")
+
+    for a in soup.find_all("a", href=True):
+        href = a["href"]
+        if "/book/content/" not in href:
+            continue
+
+        raw_text = a.get_text(strip=True).lstrip("-").strip()
+        cid_match = re.search(r"/book/content/(\d+)", href)
+        if not cid_match:
+            continue
+        content_id = cid_match.group(1)
+
+        # Check if this item is a chapter header
+        if "الفصل" in raw_text:
+            current_chapter = raw_text
+            current_category = CHAPTER_CATEGORY_MAP.get(current_chapter, "علوم القرآن")
+            continue
+
+        full_url = href if href.startswith("http") else f"{BASE_URL}{href}"
+        items.append({
+            "content_id": content_id,
+            "url": full_url,
+            "title_hint": raw_text,
+            "chapter": current_chapter,
+            "category": current_category,
+        })
+
+    print(f"[*] Found {len(items)} research articles across chapters in Book 237.")
+    return items
 
 
-def parse_article(html_text: str, author_name: str, source_url: str, default_category: str = "علوم القرآن") -> Dict[str, str]:
-    """Parses raw HTML into a structured research article dictionary."""
-    # 1. Extract Title
-    title = ""
-    # Look for <h1> or <h2> article titles
-    h1_match = re.search(r'<h1[^>]*>(.*?)</h1>', html_text, re.DOTALL | re.IGNORECASE)
-    if h1_match:
-        title = clean_html(h1_match.group(1))
+def clean_article_body(raw_html: str, title: str) -> str:
+    """Cleans article HTML, preserves linebreaks and paragraphs, and strips leading repeated title."""
+    soup = BeautifulSoup(raw_html, "html.parser")
+    # Remove unwanted elements
+    for el in soup.find_all(["script", "style", "nav", "aside", "form"]):
+        el.decompose()
+
+    # Convert line breaks
+    for br in soup.find_all(["br", "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li"]):
+        br.insert_before("\n")
+
+    text = soup.get_text()
+    text = html.unescape(text)
+
+    # Clean whitespace lines
+    lines = [line.strip() for line in text.splitlines()]
+    non_empty = []
+    prev_blank = False
+    for line in lines:
+        if line:
+            non_empty.append(line)
+            prev_blank = False
+        elif not prev_blank:
+            non_empty.append("")
+            prev_blank = True
+
+    cleaned = "\n".join(non_empty).strip()
+
+    # Strip leading repeated title if present
+    norm_title = normalize_arabic(title)
+    paragraphs = cleaned.split("\n\n")
+    while paragraphs and (normalize_arabic(paragraphs[0]) == norm_title or paragraphs[0].strip() == f"- {title}"):
+        paragraphs.pop(0)
+
+    return "\n\n".join(paragraphs).strip()
+
+
+def parse_article_page(html_text: str, meta_info: Dict) -> Optional[Dict]:
+    """Extracts article title, author, date, body content, and citations."""
+    soup = BeautifulSoup(html_text, "html.parser")
+
+    # 1. Content container
+    body_div = soup.find("div", class_="article")
+    if not body_div:
+        return None
+
+    # 2. Extract Title from metadata or breadcrumb
+    title = meta_info.get("title_hint", "")
+    meta_div = soup.find("div", class_="article-meta")
+    if meta_div:
+        cat_list = meta_div.find("ul", class_="article_cat_list")
+        if cat_list:
+            lis = cat_list.find_all("li")
+            if lis:
+                last_li = lis[-1].get_text(strip=True).lstrip("-").strip()
+                if last_li:
+                    title = last_li
+
     if not title:
-        title_match = re.search(r'<title[^>]*>(.*?)</title>', html_text, re.DOTALL | re.IGNORECASE)
-        if title_match:
-            title = clean_html(title_match.group(1))
+        title = meta_info.get("title_hint", "بحث قرآني")
 
-    # Fallback title if none found
-    if not title:
-        title = "بحث قرآني"
+    # 3. Extract Date
+    date_str = "فبراير 2011"
+    if meta_div:
+        cal_span = meta_div.find("span", class_="oi-calendar")
+        if cal_span and cal_span.parent:
+            cal_text = cal_span.parent.get_text(strip=True)
+            if cal_text:
+                # Format: "07 فبراير 2011م"
+                date_str = cal_text.replace("مشاهدة", "").strip()
 
-    # Clean title artifacts (e.g. site suffixes like " - حوزة الهدى")
-    title = re.sub(r'\s*[-|–]\s*(?:حوزة الهدى|موقع|شبكة|مركز).*$', '', title).strip()
+    # 4. Clean body text
+    body_text = clean_article_body(str(body_div), title)
+    if not body_text or len(body_text) < 50:
+        return None
 
-    # 2. Extract Content / Body
-    body_text = ""
-    # Try common article content containers
-    content_match = re.search(r'<(?:article|div)[^>]*(?:class|id)=["\'][^"\']*(?:article-content|entry-content|post-content|main-content|subject_text|content)[^"\']*["\'][^>]*>(.*?)</(?:article|div)>', html_text, re.DOTALL | re.IGNORECASE)
-    if content_match:
-        body_text = clean_html(content_match.group(1))
-    else:
-        # Fallback: clean the whole body
-        body_match = re.search(r'<body[^>]*>(.*?)</body>', html_text, re.DOTALL | re.IGNORECASE)
-        if body_match:
-            body_text = clean_html(body_match.group(1))
-        else:
-            body_text = clean_html(html_text)
+    # 5. Extract citations
+    citations = extract_quranic_citations(body_text)
+    linked_verses_str = ",".join(citations)
 
-    # 3. Extract Category
-    category = default_category
-    cat_match = re.search(r'<(?:span|a|div)[^>]*(?:class|id)=["\'][^"\']*(?:category|tag|section)[^"\']*["\'][^>]*>(.*?)</(?:span|a|div)>', html_text, re.DOTALL | re.IGNORECASE)
-    if cat_match:
-        extracted_cat = clean_html(cat_match.group(1))
-        if len(extracted_cat) < 30 and extracted_cat:
-            category = extracted_cat
-
-    # 4. Extract Date
-    date_str = None
-    date_match = re.search(r'<(?:time|span)[^>]*(?:class|datetime|id)=["\'][^"\']*(?:date|time|published)[^"\']*["\'][^>]*>(.*?)</(?:time|span)>', html_text, re.DOTALL | re.IGNORECASE)
-    if date_match:
-        date_str = clean_html(date_match.group(1))
-
-    # 5. Extract Linked Verses
-    linked_verses = extract_linked_verses(body_text)
-
-    # 6. Generate deterministic ID
-    hasher = hashlib.md5()
-    hasher.update((source_url + title).encode("utf-8"))
-    article_id = "art_" + hasher.hexdigest()[:12]
-
-    # Source display string
-    parsed_source = source_url
-    if source_url.startswith("http"):
-        domain = urllib.parse.urlparse(source_url).netloc
-        parsed_source = f"{domain} - {source_url}"
+    # 6. Resolve ID and Category
+    cid = meta_info["content_id"]
+    default_cat = meta_info.get("category", "علوم القرآن")
+    article_id, final_cat = resolve_canonical_id(title, cid, default_cat)
 
     return {
         "id": article_id,
         "title": title,
-        "category": category,
-        "author": author_name,
+        "category": final_cat,
+        "author": SANQOOR_AUTHOR_NAME,
         "date": date_str,
-        "source": parsed_source,
+        "source": SANQOOR_SOURCE,
         "content": body_text,
-        "image_url": None,
-        "linked_verses": ",".join(linked_verses),
+        "image_url": SANQOOR_IMAGE_PATH,
+        "linked_verses": linked_verses_str,
     }
 
 
-def import_articles(author_name: str, source_url: str, db_path: Optional[str] = None, category: str = "علوم القرآن") -> int:
-    """
-    Main entrypoint to import scholarly articles from source_url under author_name.
-    
-    Args:
-        author_name: The scholarly author name (e.g. 'سماحة الشيخ محمد صنقور')
-        source_url: Web URL or local HTML file path of the article or publication
-        db_path: Path to research.db (defaults to 'assets/database/research.db')
-        category: Quranic category (e.g. 'علوم القرآن')
-        
-    Returns:
-        Number of articles successfully parsed and inserted.
-    """
-    if db_path is None:
-        db_path = os.path.join(os.path.dirname(__file__), "..", "assets", "database", "research.db")
-    
-    db_path = os.path.abspath(db_path)
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+def scrape_and_populate_sanqoor(db_path: str = DB_PATH, max_articles: Optional[int] = None) -> int:
+    """Scrapes Sheikh Sanqour's articles and batch ingests into research.db."""
+    print("=" * 70)
+    print("Starting Targeted Scraping for Sheikh Muhammad Sanqoor")
+    print(f"Target Database: {db_path}")
+    print("=" * 70)
 
-    print(f"[*] Importing research for author: '{author_name}'")
-    print(f"[*] Source target: {source_url}")
-    print(f"[*] Target database: {db_path}")
-
-    html_content = fetch_url_content(source_url)
-    article = parse_article(html_content, author_name=author_name, source_url=source_url, default_category=category)
-
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
     conn = sqlite3.connect(db_path)
-    try:
-        ensure_tables(conn)
-        cur = conn.cursor()
-        cur.execute('''
-        INSERT OR REPLACE INTO articles (id, title, category, author, date, source, content, image_url, linked_verses)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (
-            article["id"],
-            article["title"],
-            article["category"],
-            article["author"],
-            article["date"],
-            article["source"],
-            article["content"],
-            article["image_url"],
-            article["linked_verses"],
-        ))
+    ensure_db_schema(conn)
+
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/120.0.0.0 Safari/537.36"
+        )
+    })
+
+    toc_items = fetch_sanqoor_toc(session)
+    if max_articles:
+        toc_items = toc_items[:max_articles]
+
+    total_target = len(toc_items)
+    print(f"[*] Processing {total_target} articles with concurrency (5 workers)...")
+
+    # Fetch articles concurrently
+    def fetch_single(item):
+        try:
+            r = session.get(item["url"], timeout=12)
+            if r.status_code == 200:
+                parsed = parse_article_page(r.text, item)
+                return parsed
+        except Exception as e:
+            print(f"[!] Error fetching {item['url']}: {e}")
+        return None
+
+    populated_count = 0
+    cur = conn.cursor()
+
+    # Process in batches of 5
+    batch_size = 5
+    for i in range(0, total_target, batch_size):
+        batch_items = toc_items[i:i + batch_size]
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            results = list(executor.map(fetch_single, batch_items))
+
+        valid_articles = [art for art in results if art is not None]
+
+        for art in valid_articles:
+            cur.execute("""
+            INSERT OR REPLACE INTO articles (id, title, category, author, date, source, content, image_url, linked_verses)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                art["id"],
+                art["title"],
+                art["category"],
+                art["author"],
+                art["date"],
+                art["source"],
+                art["content"],
+                art["image_url"],
+                art["linked_verses"],
+            ))
+            populated_count += 1
+            print(f"  [+] [{populated_count}/{total_target}] Ingested: {art['title'][:40]}... (ID: {art['id']}, Citations: {art['linked_verses'] or 'None'})")
+
         conn.commit()
-        print(f"[+] Successfully imported article: '{article['title']}' (ID: {article['id']})")
-        print(f"    Category: {article['category']} | Author: {article['author']}")
-        print(f"    Linked Verses: {article['linked_verses'] if article['linked_verses'] else 'None'}")
-        return 1
-    finally:
-        conn.close()
+
+    # Final VACUUM to optimize database file size
+    print("[*] Running final SQLite VACUUM optimization...")
+    cur.execute("VACUUM;")
+    conn.commit()
+    conn.close()
+
+    print("=" * 70)
+    print(f"Successfully populated {populated_count} articles by Sheikh Sanqour.")
+    print("=" * 70)
+    return populated_count
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Scholarly Quranic Research Dynamic Importer")
-    parser.add_argument("--author", "-a", type=str, required=True, help="Author/Scholar name")
-    parser.add_argument("--url", "-u", type=str, required=True, help="Source URL or HTML file path")
-    parser.add_argument("--category", "-c", type=str, default="علوم القرآن", help="Research category")
-    parser.add_argument("--db", "-d", type=str, default=None, help="Target research.db path")
+    parser = argparse.ArgumentParser(description="Targeted Quranic Research Scraper for Sheikh Sanqoor")
+    parser.add_argument("--db", "-d", type=str, default=DB_PATH, help="Path to research.db")
+    parser.add_argument("--limit", "-l", type=int, default=None, help="Limit number of articles to scrape")
     args = parser.parse_args()
 
-    count = import_articles(
-        author_name=args.author,
-        source_url=args.url,
-        db_path=args.db,
-        category=args.category
-    )
-    print(f"[✔] Done. Total articles processed: {count}")
+    count = scrape_and_populate_sanqoor(db_path=args.db, max_articles=args.limit)
+    print(f"\n[DONE] Finished with {count} articles.")
 
 
 if __name__ == "__main__":
