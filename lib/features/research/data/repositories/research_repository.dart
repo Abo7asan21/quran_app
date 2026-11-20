@@ -56,7 +56,7 @@ class ResearchRepository {
       if (terms.isNotEmpty) {
         final ftsExpr = terms.map((t) => '"$t"*').join(' AND ');
         try {
-          final ftsSql = '''
+          const ftsSql = '''
             SELECT a.* 
             FROM articles_fts f
             JOIN articles a ON a.rowid = f.rowid
@@ -75,7 +75,7 @@ class ResearchRepository {
 
       // Robust fallback using LIKE query
       final likePattern = '%$trimmed%';
-      final likeSql = '''
+      const likeSql = '''
         SELECT * FROM articles
         WHERE title LIKE ? OR content LIKE ? OR author LIKE ? OR category LIKE ?
         LIMIT 50;

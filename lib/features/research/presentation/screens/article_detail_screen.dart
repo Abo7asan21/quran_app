@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
+import '../../data/authors.dart';
 import '../../domain/models/research_article.dart';
 import '../providers/research_providers.dart';
 import '../widgets/verse_reference_chip.dart';
@@ -131,8 +132,8 @@ class ArticleDetailScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Banner Image (Photo of Author / Sheikh Sanqoor)
-                _buildHeaderBanner(article),
+                // Banner Image (Photo of Author or Scholarly Header)
+                _buildHeaderBanner(article, theme),
 
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -173,16 +174,10 @@ class ArticleDetailScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
 
-                      // Author & Date
-                      Text(
-                        '${article.author}${article.date != null ? " · ${article.date}" : ""}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: theme.textSecondary,
-                        ),
-                      ),
+                      // Dynamic Author Profile Card
+                      _buildAuthorProfileCard(context, theme, article),
 
                       const SizedBox(height: 16),
                       Divider(color: theme.borderColor),
@@ -271,8 +266,96 @@ class ArticleDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeaderBanner(ResearchArticle article) {
-    final imgUrl = article.imageUrl;
+  Widget _buildAuthorProfileCard(
+    BuildContext context,
+    QuranThemeExtension theme,
+    ResearchArticle article,
+  ) {
+    final scholar = ScholarAuthor.findByName(article.author);
+    final hasAvatar = scholar.avatarUrl != null &&
+        scholar.avatarUrl!.isNotEmpty &&
+        (scholar.avatarUrl!.startsWith('assets/') ||
+            File(scholar.avatarUrl!).existsSync());
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.borderColor),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: theme.goldAccent.withValues(alpha: 0.15),
+            backgroundImage: hasAvatar
+                ? (scholar.avatarUrl!.startsWith('assets/')
+                    ? AssetImage(scholar.avatarUrl!) as ImageProvider
+                    : FileImage(File(scholar.avatarUrl!)))
+                : null,
+            child: !hasAvatar
+                ? Icon(Icons.school_rounded, color: theme.goldAccent, size: 20)
+                : null,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  article.author,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: theme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  scholar.bio ??
+                      (article.date != null
+                          ? 'تاريخ النشر: ${article.date}'
+                          : 'باحث ومحقق إسلامي'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          if (article.date != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: theme.goldAccent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                article.date!,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: theme.goldAccent,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderBanner(ResearchArticle article, QuranThemeExtension theme) {
+    final scholar = ScholarAuthor.findByName(article.author);
+    final imgUrl = (article.imageUrl != null && article.imageUrl!.isNotEmpty)
+        ? article.imageUrl
+        : scholar.avatarUrl;
+
     if (imgUrl != null && imgUrl.isNotEmpty) {
       if (imgUrl.startsWith('assets/')) {
         return Image.asset(

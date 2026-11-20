@@ -63,7 +63,7 @@ class ResearchShortcutCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'بحوث ودراسات تخصصية لسماحة الشيخ محمد صنقور',
+                          'موسوعة البحوث والدراسات القرآنية التخصصية',
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.textSecondary,

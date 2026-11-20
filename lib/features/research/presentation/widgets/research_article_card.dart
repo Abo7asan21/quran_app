@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/quran_theme_extension.dart';
+import '../../data/authors.dart';
 import '../../domain/models/research_article.dart';
 import '../providers/research_providers.dart';
 
@@ -32,7 +33,11 @@ class ResearchArticleCard extends ConsumerWidget {
   }
 
   Widget _buildImage(double height, {BoxFit fit = BoxFit.cover}) {
-    final imgUrl = article.imageUrl;
+    final scholar = ScholarAuthor.findByName(article.author);
+    final imgUrl = (article.imageUrl != null && article.imageUrl!.isNotEmpty)
+        ? article.imageUrl
+        : scholar.avatarUrl;
+
     if (imgUrl != null && imgUrl.isNotEmpty) {
       if (imgUrl.startsWith('assets/')) {
         return Image.asset(
@@ -76,7 +81,7 @@ class ResearchArticleCard extends ConsumerWidget {
       ),
       child: const Center(
         child: Icon(
-          Icons.menu_book_rounded,
+          Icons.school_rounded,
           color: Color(0xFFD4AF37),
           size: 40,
         ),
@@ -174,14 +179,26 @@ class ResearchArticleCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '${article.author}${article.date != null ? " · ${article.date}" : ""}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.textSecondary,
-                  ),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.school_rounded,
+                      size: 14,
+                      color: theme.goldAccent,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        '${article.author}${article.date != null ? " · ${article.date}" : ""}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -309,14 +326,26 @@ class ResearchArticleCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    '${article.author}${article.date != null ? " · ${article.date}" : ""}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: theme.textSecondary,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.school_rounded,
+                        size: 13,
+                        color: theme.goldAccent,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          '${article.author}${article.date != null ? " · ${article.date}" : ""}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: theme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

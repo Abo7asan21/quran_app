@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/features/research/data/authors.dart';
 import 'package:quran_app/features/research/data/datasources/research_database_helper.dart';
 import 'package:quran_app/features/research/data/repositories/research_repository.dart';
 import 'package:quran_app/features/research/domain/models/research_article.dart';
@@ -80,6 +81,32 @@ void main() {
 
   tearDown(() {
     helper.close();
+  });
+
+  group('ScholarAuthor Registry & Resolution Tests', () {
+    test('findByName resolves known authorized scholar', () {
+      final scholar = ScholarAuthor.findByName('سماحة الشيخ محمد صنقور');
+      expect(scholar.id, equals('sheikh_sanqoor'));
+      expect(scholar.avatarUrl, isNotNull);
+      expect(scholar.avatarUrl, contains('sheikh_sanqoor'));
+      expect(scholar.bio, isNotNull);
+    });
+
+    test('findByName creates dynamic fallback for other scholars', () {
+      final scholar = ScholarAuthor.findByName('الشيخ ناصر مكارم الشيرازي');
+      expect(scholar.name, equals('الشيخ ناصر مكارم الشيرازي'));
+      expect(scholar.avatarUrl, isNull);
+      expect(scholar.title, equals('باحث إسلامي'));
+    });
+
+    test('findByName handles null and empty gracefully', () {
+      final scholarNull = ScholarAuthor.findByName(null);
+      expect(scholarNull.id, equals('generic'));
+      expect(scholarNull.name, equals('باحث إسلامي'));
+
+      final scholarEmpty = ScholarAuthor.findByName('   ');
+      expect(scholarEmpty.id, equals('generic'));
+    });
   });
 
   group('ResearchArticle Model Tests', () {
