@@ -15,6 +15,7 @@ class ResearchLibraryScreen extends ConsumerStatefulWidget {
 
 class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   static const List<String> categories = [
     'الكل',
@@ -29,7 +30,23 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      ref.read(paginatedArticlesProvider.notifier).loadMore();
+    }
+  }
+
+  @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -40,10 +57,11 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
     final selectedCategory = ref.watch(selectedCategoryProvider);
     final isGrid = ref.watch(isResearchGridViewProvider);
     final countsAsync = ref.watch(categoryCountsProvider);
-    final articlesAsync = ref.watch(researchArticlesProvider);
+    final paginatedState = ref.watch(paginatedArticlesProvider);
 
     final counts = countsAsync.value ?? {};
     final currentCount = counts[selectedCategory] ?? 0;
+    final articles = paginatedState.articles;
 
     return Scaffold(
       backgroundColor: theme.backgroundColor,
@@ -107,6 +125,7 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
                             onPressed: () {
                               _searchController.clear();
                               ref.read(researchSearchQueryProvider.notifier).state = '';
+                              ref.read(paginatedArticlesProvider.notifier).setQuery('');
                               setState(() {});
                             },
                           )
@@ -116,6 +135,7 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
                   ),
                   onChanged: (val) {
                     ref.read(researchSearchQueryProvider.notifier).state = val;
+                    ref.read(paginatedArticlesProvider.notifier).setQuery(val);
                     setState(() {});
                   },
                 ),
@@ -165,6 +185,10 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
                     selected: isSelected,
                     onSelected: (_) {
                       ref.read(selectedCategoryProvider.notifier).state = cat;
+                      ref.read(paginatedArticlesProvider.notifier).setCategory(cat);
+                      if (_scrollController.hasClients) {
+                        _scrollController.jumpTo(0);
+                      }
                     },
                     selectedColor: theme.goldAccent,
                     backgroundColor: theme.cardColor,
@@ -213,8 +237,27 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
 
             // Articles Grid/List View
             Expanded(
-              child: articlesAsync.when(
-                data: (articles) {
+              child: Builder(
+                builder: (context) {
+                  if (paginatedState.isLoading && articles.isEmpty) {
+                    return Center(
+                      child: CircularProgressIndicator(color: theme.goldAccent),
+                    );
+                  }
+
+                  if (paginatedState.error != null && articles.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Text(
+                          'حدث خطأ في تحميل الأبحاث: ${paginatedState.error}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: theme.textSecondary),
+                        ),
+                      ),
+                    );
+                  }
+
                   if (articles.isEmpty) {
                     return Center(
                       child: Column(
@@ -243,42 +286,84 @@ class _ResearchLibraryScreenState extends ConsumerState<ResearchLibraryScreen> {
 
                   return ResponsiveContainer(
                     maxWidth: 1200,
-                    child: isGrid
-                        ? GridView.builder(
+                    child: CustomScrollView(
+                      controller: _scrollController,
+                      slivers: [
+                        if (isGrid)
+                          SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: context.isTablet ? 3 : 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: context.isTablet ? 0.76 : 0.68,
+                            sliver: SliverGrid(
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: context.isTablet ? 3 : 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: context.isTablet ? 0.76 : 0.68,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return ResearchArticleCard(
+                                    article: articles[index],
+                                    isGrid: true,
+                                  );
+                                },
+                                childCount: articles.length,
+                              ),
                             ),
-                            itemCount: articles.length,
-                            itemBuilder: (context, index) {
-                              return ResearchArticleCard(
-                                article: articles[index],
-                                isGrid: true,
-                              );
-                            },
                           )
-                        : ListView.builder(
+                        else
+                          SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            itemCount: articles.length,
-                            itemBuilder: (context, index) {
-                              return ResearchArticleCard(
-                                article: articles[index],
-                                isGrid: false,
-                              );
-                            },
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: ResearchArticleCard(
+                                      article: articles[index],
+                                      isGrid: false,
+                                    ),
+                                  );
+                                },
+                                childCount: articles.length,
+                              ),
+                            ),
                           ),
+                        // Subtle infinite scroll loader indicator
+                        if (paginatedState.isLoadingMore)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: theme.goldAccent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (!paginatedState.hasMore && articles.length > 20)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              child: Center(
+                                child: Text(
+                                  'تم عرض جميع الأبحاث (${articles.length})',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: theme.textSecondary.withValues(alpha: 0.6),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(
-                  child: Text(
-                    'حدث خطأ في تحميل الأبحاث: $err',
-                    style: TextStyle(color: theme.textSecondary),
-                  ),
-                ),
               ),
             ),
           ],

@@ -8,10 +8,11 @@ class ResearchRepository {
   ResearchRepository({ResearchDatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? ResearchDatabaseHelper();
 
-  /// Paginated query for articles, optionally filtered by category
+  /// Paginated query for articles, optionally filtered by category.
+  /// Defaults to [limit = 1000] to seamlessly retrieve all available scholarly articles.
   Future<List<ResearchArticle>> getArticles({
     String? category,
-    int limit = 20,
+    int limit = 1000,
     int offset = 0,
   }) async {
     try {
@@ -37,10 +38,10 @@ class ResearchRepository {
   }
 
   /// Sub-10ms full-text search using SQLite FTS5 with fallback
-  Future<List<ResearchArticle>> searchArticles(String query) async {
+  Future<List<ResearchArticle>> searchArticles(String query, {int limit = 100}) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
-      return getArticles();
+      return getArticles(limit: limit);
     }
 
     try {
@@ -62,7 +63,7 @@ class ResearchRepository {
             JOIN articles a ON a.rowid = f.rowid
             WHERE articles_fts MATCH ?
             ORDER BY rank
-            LIMIT 50;
+            LIMIT 100;
           ''';
           final result = db.select(ftsSql, [ftsExpr]);
           if (result.isNotEmpty) {
@@ -78,7 +79,7 @@ class ResearchRepository {
       const likeSql = '''
         SELECT * FROM articles
         WHERE title LIKE ? OR content LIKE ? OR author LIKE ? OR category LIKE ?
-        LIMIT 50;
+        LIMIT 100;
       ''';
       final fallbackResult = db.select(likeSql, [likePattern, likePattern, likePattern, likePattern]);
       return fallbackResult.map((row) => ResearchArticle.fromMap(row)).toList();

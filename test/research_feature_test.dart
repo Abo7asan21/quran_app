@@ -3,6 +3,7 @@ import 'package:quran_app/features/research/data/authors.dart';
 import 'package:quran_app/features/research/data/datasources/research_database_helper.dart';
 import 'package:quran_app/features/research/data/repositories/research_repository.dart';
 import 'package:quran_app/features/research/domain/models/research_article.dart';
+import 'package:quran_app/features/research/presentation/providers/research_providers.dart';
 import 'package:quran_app/features/research/presentation/widgets/verse_reference_chip.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -192,6 +193,36 @@ void main() {
       expect(VerseReferenceChip.surahNames[17], equals('الإسراء'));
       expect(VerseReferenceChip.surahNames[16], equals('النحل'));
       expect(VerseReferenceChip.surahNames[56], equals('الواقعة'));
+    });
+  });
+
+  group('PaginatedArticlesNotifier Infinite Scroll Tests', () {
+    test('initializes and loads first batch', () async {
+      final notifier = PaginatedArticlesNotifier(repo);
+      await notifier.loadFirstBatch();
+
+      expect(notifier.state.articles.length, equals(2));
+      expect(notifier.state.offset, equals(2));
+      expect(notifier.state.isLoading, isFalse);
+    });
+
+    test('switching category resets offset and filters properly', () async {
+      final notifier = PaginatedArticlesNotifier(repo);
+      await notifier.loadFirstBatch(category: 'علوم القرآن');
+
+      expect(notifier.state.articles.length, equals(1));
+      expect(notifier.state.articles.first.id, equals('earth_seven'));
+      expect(notifier.state.category, equals('علوم القرآن'));
+      expect(notifier.state.offset, equals(1));
+    });
+
+    test('searching query clears offset and displays FTS5 matches', () async {
+      final notifier = PaginatedArticlesNotifier(repo);
+      await notifier.loadFirstBatch(query: 'الأرضين');
+
+      expect(notifier.state.articles.length, equals(1));
+      expect(notifier.state.articles.first.id, equals('earth_seven'));
+      expect(notifier.state.hasMore, isFalse);
     });
   });
 }
