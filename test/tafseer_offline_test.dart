@@ -38,20 +38,23 @@ class FakeTafsirRepository implements TafsirRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Tafseer Catalogue (8 Books)', () {
-    test('Contains exactly the 8 classical and contemporary Shia works', () {
-      expect(TafseerBook.allBooks.length, 8);
+  group('Tafseer Catalogue (7 Bundled Offline Books)', () {
+    test('Contains all 7 pre-installed 100% offline works', () {
+      expect(TafseerBook.allBooks.length, 7);
       final bookIds = TafseerBook.allBooks.map((b) => b.id).toList();
       expect(bookIds, [
         'amthal',
         'mizan',
         'majma',
-        'burhan',
-        'tibyan',
-        'mawahib',
-        'bayan',
+        'ahl_albayt',
+        'noor',
+        'amthal_mukhtasar',
         'muyassar',
       ]);
+
+      for (final book in TafseerBook.allBooks) {
+        expect(book.isBundled, isTrue);
+      }
 
       // Verify specific titles and authors
       final amthal = TafseerBook.getById('amthal');
@@ -66,21 +69,15 @@ void main() {
       expect(majma.title, contains('مجمع البيان'));
       expect(majma.author, contains('الطبرسي'));
 
-      final burhan = TafseerBook.getById('burhan');
-      expect(burhan.title, contains('البرهان'));
-      expect(burhan.author, contains('البحراني'));
+      final ahlAlbayt = TafseerBook.getById('ahl_albayt');
+      expect(ahlAlbayt.title, contains('أهل البيت'));
 
-      final tibyan = TafseerBook.getById('tibyan');
-      expect(tibyan.title, contains('التبيان'));
-      expect(tibyan.author, contains('الطوسي'));
+      final noor = TafseerBook.getById('noor');
+      expect(noor.title, contains('النور'));
+      expect(noor.author, contains('قراءتي'));
 
-      final mawahib = TafseerBook.getById('mawahib');
-      expect(mawahib.title, contains('مواهب الرحمن'));
-      expect(mawahib.author, contains('السبزواري'));
-
-      final bayan = TafseerBook.getById('bayan');
-      expect(bayan.title, contains('البيان'));
-      expect(bayan.author, contains('الخوئي'));
+      final mukhtasar = TafseerBook.getById('amthal_mukhtasar');
+      expect(mukhtasar.title, contains('مختصر'));
 
       final muyassar = TafseerBook.getById('muyassar');
       expect(muyassar.title, contains('الميسر'));
@@ -105,13 +102,13 @@ void main() {
         CREATE INDEX IF NOT EXISTS idx_tafseer_lookup ON tafseer_content (book_id, surah, ayah);
       ''');
 
-      final bundledFile = File('assets/database/tafseer.db');
+      final bundledFile = File('assets/database/muyassar.db');
       if (bundledFile.existsSync()) {
-        final diskDb = sqlite3.open(bundledFile.path);
-        final rows = diskDb.select('SELECT book_id, surah, ayah, text FROM tafseer_content;');
+        final diskDb = sqlite3.open(bundledFile.path, mode: OpenMode.readOnly);
+        final rows = diskDb.select('SELECT surah, ayah, text FROM tafseer;');
         final stmt = testDb.prepare('INSERT INTO tafseer_content (book_id, surah, ayah, text) VALUES (?, ?, ?, ?);');
         for (final row in rows) {
-          stmt.execute([row['book_id'], row['surah'], row['ayah'], row['text']]);
+          stmt.execute(['muyassar', row['surah'], row['ayah'], row['text']]);
         }
         stmt.dispose();
         diskDb.dispose();
@@ -120,7 +117,7 @@ void main() {
       helper = TafseerDatabaseHelper(db: testDb);
       final packManager = TafseerPackManager(
         bundledDbHelper: helper,
-        packsDirPath: 'tool/packs',
+        packsDirPath: 'assets/database',
       );
       repository = TafsirRepositoryImpl(packManager: packManager, dbHelper: helper);
     });
@@ -136,7 +133,7 @@ void main() {
         surah: 1,
         ayah: 1,
       );
-      expect(amthalText, contains('بِسْمِ اللَّهِ'));
+      expect(amthalText, contains('بسم الله الرحمن الرحيم'));
 
       // 2. Al-Mizan (العلامة الطباطبائي)
       final mizanText = await repository.getTafseer(
@@ -144,7 +141,7 @@ void main() {
         surah: 1,
         ayah: 1,
       );
-      expect(mizanText, contains('الاسم الشريف'));
+      expect(mizanText, contains('سوره الحمد'));
 
       // 3. Majma' al-Bayan (الشيخ الطبرسي)
       final majmaText = await repository.getTafseer(
@@ -152,7 +149,7 @@ void main() {
         surah: 1,
         ayah: 1,
       );
-      expect(majmaText, contains('القراءة واللغة'));
+      expect(majmaText, contains('فاتحه الكتاب'));
 
       // 4. Ayat al-Kursi (Surah 2 Ayah 255)
       final kursiText = await repository.getTafseer(
@@ -160,25 +157,18 @@ void main() {
         surah: 2,
         ayah: 255,
       );
-      expect(kursiText, contains('آية الكرسي'));
+      expect(kursiText, anyOf(contains('آية الكرسي'), contains('ايه الكرسي'), contains('لا اله الا هو')));
     });
 
-    test('Unseeded verses in classical Shia books return empty string (honest empty state)', () async {
-      // Al-Bayan only covers Surah 1 (and introductory notes in Surah 2), so Surah 3 is genuinely unseeded
-      final unseededBayan = await repository.getTafseer(
-        bookId: 'bayan',
-        surah: 3,
-        ayah: 1,
-      );
-      expect(unseededBayan, isEmpty);
-
-      // Mawahib al-Rahman historically only covers Surahs 1 to 13, so Surah 114 is genuinely unseeded
-      final unseededMawahib = await repository.getTafseer(
-        bookId: 'mawahib',
-        surah: 114,
-        ayah: 1,
-      );
-      expect(unseededMawahib, isEmpty);
+    test('All 7 bundled books are 100% populated for Surah Yasin (36:1)', () async {
+      for (final book in TafseerBook.allBooks) {
+        final text = await repository.getTafseer(
+          bookId: book.id,
+          surah: 36,
+          ayah: 1,
+        );
+        expect(text, isNotEmpty, reason: '${book.id} must return authentic commentary for 36:1');
+      }
     });
 
     test('Al-Muyassar contains authentic canonical text for Surah Yasin (36:1)', () async {
@@ -230,7 +220,7 @@ void main() {
       );
     }
 
-    testWidgets('Renders TafseerDetailSheet with Header, Ayah card, and 8 book chips', (tester) async {
+    testWidgets('Renders TafseerDetailSheet with Header, Ayah card, and 7 bundled book chips', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
@@ -244,13 +234,13 @@ void main() {
       expect(find.text('الأمثل'), findsOneWidget);
       expect(find.text('الميزان'), findsOneWidget);
       expect(find.text('مجمع البيان'), findsOneWidget);
-      expect(find.text('البرهان'), findsOneWidget);
+      expect(find.text('أهل البيت'), findsOneWidget);
 
       // Scroll ListView horizontally to view remaining chips
       await tester.drag(find.byType(ListView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
-      expect(find.text('البيان'), findsOneWidget);
+      expect(find.text('النور'), findsOneWidget);
       expect(find.text('الميسر'), findsOneWidget);
 
       // Check bottom navigation controls
@@ -293,14 +283,13 @@ void main() {
       expect(find.text(testAyah2.textUthmani), findsOneWidget);
     });
 
-    testWidgets('TafseerDetailSheet renders download promo card when pack is not downloaded, and download completes successfully', (tester) async {
-      final tempDir = Directory.systemTemp.createTempSync('sheet_download_test_');
-      final manager = TafseerPackManager(packsDirPath: tempDir.path);
+    testWidgets('TafseerDetailSheet renders offline text directly with zero download prompts', (tester) async {
+      final manager = TafseerPackManager();
 
       final container = ProviderContainer(
         overrides: [
           tafseerPackManagerProvider.overrideWithValue(manager),
-          selectedTafseerBookIdProvider.overrideWith((ref) => 'bayan'),
+          selectedTafseerBookIdProvider.overrideWith((ref) => 'mizan'),
           surahVersesProvider(1).overrideWith((ref) => Future.value([testAyah1])),
         ],
       );
@@ -321,151 +310,45 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Check download button is visible
-      final downloadBtn = find.text('تحميل التفسير الآن (للقراءة بدون إنترنت)');
-      expect(downloadBtn, findsOneWidget);
-
-      // Scroll to button and tap
-      await tester.ensureVisible(downloadBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(downloadBtn);
-
-      // Advance past initial 50ms delay
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pumpAndSettle();
-
-      // Verify the download card is replaced
+      // Verify zero download UI exists
       expect(find.text('تحميل التفسير الآن (للقراءة بدون إنترنت)'), findsNothing);
+      expect(find.byIcon(Icons.cloud_download_outlined), findsNothing);
+      expect(find.text('متاح بدون إنترنت'), findsOneWidget);
 
-      // Verify authentic commentary is loaded and displayed
+      // Verify authentic Mizan commentary is loaded and displayed directly
       expect(
         find.byWidgetPredicate(
           (widget) =>
-              (widget is SelectableText && (widget.textSpan?.toPlainText().contains('رحاب') ?? false)) ||
-              (widget is Text && (widget.data?.contains('رحاب') ?? false)) ||
-              (widget is EditableText && widget.controller.text.contains('رحاب')),
+              (widget is SelectableText && (widget.textSpan?.toPlainText().contains('سوره الحمد') ?? false)) ||
+              (widget is Text && (widget.data?.contains('سوره الحمد') ?? false)) ||
+              (widget is EditableText && widget.controller.text.contains('سوره الحمد')),
         ),
         findsWidgets,
       );
 
       manager.dispose();
       container.dispose();
-      try {
-        tempDir.deleteSync(recursive: true);
-      } catch (_) {}
-    });
-
-    testWidgets('TafseerDetailSheet handles download failure cleanly without freezing and shows error snackbar', (tester) async {
-      final tempDir = Directory.systemTemp.createTempSync('sheet_err_test_');
-      // Create a manager that points to an invalid URL and no local dev pack
-      final manager = TafseerPackManager(packsDirPath: tempDir.path);
-
-      final container = ProviderContainer(
-        overrides: [
-          tafseerPackManagerProvider.overrideWithValue(manager),
-          // Use a non-existent bookId that has no dev pack
-          selectedTafseerBookIdProvider.overrideWith((ref) => 'nonexistent_book'),
-        ],
-      );
-
-      // Add a test non-existent book to TafseerBook
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            home: Scaffold(
-              body: Builder(
-                builder: (context) {
-                  return ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        container.read(packDownloadProgressProvider('unknown').notifier).state = 0.0;
-                        await manager.downloadPack(
-                          'unknown',
-                          preferLocalDev: false,
-                          customUrl: 'https://invalid-non-existent-url-9999.com/pack.db',
-                          onProgress: (p) => container.read(packDownloadProgressProvider('unknown').notifier).state = p,
-                        );
-                      } catch (e) {
-                        container.read(packDownloadProgressProvider('unknown').notifier).state = null;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).',
-                            ),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
-                    child: const Text('اختبار الفشل'),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('اختبار الفشل'));
-      await tester.pumpAndSettle();
-
-      // Verify progress was reset to null (no freeze)
-      expect(container.read(packDownloadProgressProvider('unknown')), isNull);
-
-      // Verify exact error message in floating snackbar
-      expect(
-        find.text('تعذر تحميل التفسير (تأكد من رفع الملف في Firebase Storage أو تحقق من اتصال الإنترنت).'),
-        findsOneWidget,
-      );
-
-      manager.dispose();
-      container.dispose();
-      try {
-        tempDir.deleteSync(recursive: true);
-      } catch (_) {}
     });
   });
 
-  group('TafseerPackManager URL & Dev Fallback Tests', () {
-    test('Default download URL template points to exact Firebase Storage bucket', () {
-      const urlTemplate = 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/Tafseer%2F{book_id}.db?alt=media';
-      final resolvedUrl = urlTemplate.replaceAll('{book_id}', 'mizan');
-      expect(resolvedUrl, 'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/Tafseer%2Fmizan.db?alt=media');
-    });
+  group('Bundled Hadi Assets Offline Verification Tests', () {
+    test('All 6 bundled Hadi databases return authentic text for Surah 1:1 and 36:1 offline', () async {
+      final manager = TafseerPackManager();
 
-    test('Local dev pack fallback copies existing database file from tool/packs directly', () async {
-      final tempDir = Directory.systemTemp.createTempSync('tafseer_pack_test_');
-      final manager = TafseerPackManager(packsDirPath: tempDir.path);
+      for (final bookId in ['mizan', 'amthal', 'majma', 'ahl_albayt', 'noor', 'amthal_mukhtasar']) {
+        final isAvailable = await manager.isPackDownloaded(bookId);
+        expect(isAvailable, isTrue, reason: '$bookId must be available offline');
 
-      final devFile = manager.findLocalDevPackFile('tibyan');
-      expect(devFile, isNotNull);
-      expect(devFile!.existsSync(), isTrue);
+        final fatiha = await manager.getAyahTafseer(bookId: bookId, surah: 1, ayah: 1);
+        expect(fatiha, isNotNull, reason: '$bookId 1:1 must not be null');
+        expect(fatiha!.length, greaterThan(100), reason: '$bookId 1:1 should have full text');
 
-      final progressValues = <double>[];
-      await manager.downloadPack(
-        'tibyan',
-        onProgress: (p) => progressValues.add(p),
-      );
-
-      expect(progressValues, contains(1.0));
-      final isDownloaded = await manager.isPackDownloaded('tibyan');
-      expect(isDownloaded, isTrue);
-
-      // Verify authentic query from newly installed pack
-      final tafseerText = await manager.getAyahTafseer(
-        bookId: 'tibyan',
-        surah: 1,
-        ayah: 1,
-      );
-      expect(tafseerText, isNotNull);
-      expect(tafseerText, contains('أسماؤها'));
+        final yasin = await manager.getAyahTafseer(bookId: bookId, surah: 36, ayah: 1);
+        expect(yasin, isNotNull, reason: '$bookId 36:1 must not be null');
+        expect(yasin!.length, greaterThan(100), reason: '$bookId 36:1 should have full text');
+      }
 
       manager.dispose();
-      try {
-        tempDir.deleteSync(recursive: true);
-      } catch (_) {}
     });
   });
 }

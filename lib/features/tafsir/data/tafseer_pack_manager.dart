@@ -1,15 +1,17 @@
+import 'dart:async';
 import 'dart:io';
-import 'package:dio/dio.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../domain/models/tafseer_book.dart';
 import 'datasources/tafseer_database_helper.dart';
 
-/// Service responsible for managing modular, on-demand downloadable Tafseer packs.
-/// Downloaded packs are stored under `getApplicationDocumentsDirectory()/packs/{book_id}.db`.
+/// Service responsible for managing 100% offline bundled Tafseer databases.
+/// All 7 core Tafseer databases ship inside `assets/database/{book_id}.db`
+/// and are extracted on first access to `getApplicationDocumentsDirectory()/packs/{book_id}.db`.
 class TafseerPackManager {
   static final TafseerPackManager _instance = TafseerPackManager._internal();
   factory TafseerPackManager({TafseerDatabaseHelper? bundledDbHelper, String? packsDirPath}) {
@@ -25,48 +27,30 @@ class TafseerPackManager {
   TafseerPackManager._internal();
 
   TafseerDatabaseHelper _bundledDbHelper = TafseerDatabaseHelper();
-  late final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 60),
-      sendTimeout: const Duration(seconds: 20),
-      followRedirects: true,
-      maxRedirects: 5,
-    ),
-  );
   final Map<String, Database> _openedPacks = {};
+  final Map<String, Future<File?>> _pendingExtracts = {};
   String? _packsDirPath;
+
+  static const Set<String> bundledBookIds = {
+    'amthal',
+    'mizan',
+    'majma',
+    'ahl_albayt',
+    'noor',
+    'amthal_mukhtasar',
+    'muyassar',
+  };
+
+  static String _normalizeBookId(String bookId) {
+    return bookId == 'burhan' ? 'ahl_albayt' : bookId;
+  }
 
   /// Sets or overrides the packs directory path (e.g. for testing)
   void setPacksDirPath(String? path) {
     _packsDirPath = path;
   }
 
-  /// Default Firebase Storage URL template for downloadable tafseer packs (capitalized folder)
-  static const String _defaultUrlTemplate =
-      'https://firebasestorage.googleapis.com/v0/b/ayat-b48f0.firebasestorage.app/o/Tafseer%2F{book_id}.db?alt=media';
-
-  /// Resolves the authentic Firebase Storage download URL for a given pack.
-  /// Prioritizes the capitalized folder `Tafseer/{book_id}.db`.
-  Future<String> resolveDownloadUrl(String bookId) async {
-    // Must match Firebase Storage folder: 'Tafseer/'
-    try {
-      final ref = FirebaseStorage.instance.ref('Tafseer/$bookId.db');
-      return await ref.getDownloadURL();
-    } catch (e) {
-      debugPrint('[TafseerPackManager] FirebaseStorage ref Tafseer/$bookId.db failed: $e, checking fallback...');
-      try {
-        // Fallback check for lowercase if ever needed
-        final fallbackRef = FirebaseStorage.instance.ref('tafseer/$bookId.db');
-        return await fallbackRef.getDownloadURL();
-      } catch (fallbackError) {
-        debugPrint('[TafseerPackManager] FirebaseStorage fallback failed: $fallbackError, using direct REST URL template');
-        return _defaultUrlTemplate.replaceAll('{book_id}', bookId);
-      }
-    }
-  }
-
-  /// Resolves the absolute directory path where packs are stored
+  /// Resolves the absolute directory path where extracted databases are stored
   Future<String> getPacksDirPath() async {
     if (_packsDirPath != null) return _packsDirPath!;
     final Directory docDir = await getApplicationDocumentsDirectory();
@@ -79,70 +63,122 @@ class TafseerPackManager {
     return path;
   }
 
-  /// Returns the local file path string for a given book's pack
+  /// Returns the local file path string for a given book's database
   Future<String> getPackFilePath(String bookId) async {
+    final normalized = _normalizeBookId(bookId);
     final dir = await getPacksDirPath();
-    return p.join(dir, '$bookId.db');
+    return p.join(dir, '$normalized.db');
   }
 
-  /// Returns the local file handle for a given book's pack
+  /// Returns the local file handle for a given book's database
   Future<File> getPackFile(String bookId) async {
     final savePath = await getPackFilePath(bookId);
     return File(savePath);
   }
 
-  /// Synchronously checks if a pack file exists (if packsDirPath is already resolved)
+  /// All core scholarly works are pre-installed and available offline
   bool isPackDownloadedSync(String bookId) {
-    if (bookId == 'muyassar') return true; // Always bundled
+    final normalized = _normalizeBookId(bookId);
+    if (bundledBookIds.contains(normalized)) return true;
     if (_packsDirPath == null) return false;
-    final file = File(p.join(_packsDirPath!, '$bookId.db'));
+    final file = File(p.join(_packsDirPath!, '$normalized.db'));
     return file.existsSync() && file.lengthSync() > 1024;
   }
 
-  /// Asynchronously checks if a pack is downloaded and available locally
+  /// All core scholarly works are pre-installed and available offline
   Future<bool> isPackDownloaded(String bookId) async {
-    if (bookId == 'muyassar') return true; // Always bundled
-    final file = await getPackFile(bookId);
+    final normalized = _normalizeBookId(bookId);
+    if (bundledBookIds.contains(normalized)) return true;
+    final file = await getPackFile(normalized);
     return file.existsSync() && file.lengthSync() > 1024;
   }
 
-  /// Returns the file size in megabytes of a downloaded pack, or null if not downloaded
+  /// Returns the file size in megabytes of a bundled pack
   Future<double?> getDownloadedPackSizeMb(String bookId) async {
-    if (bookId == 'muyassar') return 5.8;
-    final file = await getPackFile(bookId);
+    final normalized = _normalizeBookId(bookId);
+    if (normalized == 'muyassar') return 5.8;
+    final file = await getPackFile(normalized);
     if (file.existsSync()) {
       return file.lengthSync() / (1024 * 1024);
     }
-    return null;
+    return TafseerBook.getById(normalized).approxSizeMb;
   }
 
-  /// Calculates total megabytes consumed by all downloaded tafseer packs
+  /// Calculates total megabytes of all bundled tafseer databases
   Future<double> getTotalDownloadedMb() async {
-    try {
-      final dirPath = await getPacksDirPath();
-      final dir = Directory(dirPath);
-      if (!dir.existsSync()) return 0.0;
+    return TafseerBook.allBooks.fold<double>(
+      0.0,
+      (sum, book) => sum + book.approxSizeMb,
+    );
+  }
 
-      int totalBytes = 0;
-      await for (final file in dir.list(followLinks: false)) {
-        if (file is File && file.path.endsWith('.db')) {
-          totalBytes += file.lengthSync();
-        }
-      }
-      return totalBytes / (1024 * 1024);
-    } catch (e) {
-      debugPrint('[TafseerPackManager] Error calculating total storage: $e');
-      return 0.0;
+  /// Ensures a bundled asset database `assets/database/{bookId}.db` is extracted
+  /// to local storage so `sqlite3.open` can read it directly.
+  Future<File?> ensureBundledPack(String bookId) async {
+    final normalized = _normalizeBookId(bookId);
+    if (normalized == 'muyassar') return null;
+
+    if (_pendingExtracts.containsKey(normalized)) {
+      return _pendingExtracts[normalized];
+    }
+
+    final future = _extractBundledAsset(normalized);
+    _pendingExtracts[normalized] = future;
+    try {
+      return await future;
+    } finally {
+      _pendingExtracts.remove(normalized);
     }
   }
 
-  /// Searches for an existing pack in the local development/tool directory
-  File? findLocalDevPackFile(String bookId) {
+  Future<File?> _extractBundledAsset(String normalized) async {
+    // In Flutter test environment, read directly from assets/database/ to avoid
+    // copying ~100MB of SQLite files on every test run.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      final devFile = _findLocalAssetFile(normalized);
+      if (devFile != null && devFile.existsSync()) {
+        return devFile;
+      }
+    }
+
+    try {
+      final targetPath = await getPackFilePath(normalized);
+      final targetFile = File(targetPath);
+
+      final byteData = await rootBundle.load('assets/database/$normalized.db');
+      final bytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+
+      if (!targetFile.existsSync() || targetFile.lengthSync() != bytes.length) {
+        _closePackConnection(normalized);
+        final dir = Directory(p.dirname(targetPath));
+        if (!dir.existsSync()) {
+          dir.createSync(recursive: true);
+        }
+        await targetFile.writeAsBytes(bytes, flush: true);
+        debugPrint(
+          '[TafseerPackManager] Extracted bundled asset $normalized.db (${bytes.length} bytes)',
+        );
+      }
+      return targetFile;
+    } catch (e) {
+      // Fallback for unit tests or dev environments where rootBundle/path_provider isn't populated
+      final devFile = _findLocalAssetFile(normalized);
+      if (devFile != null && devFile.existsSync()) {
+        return devFile;
+      }
+      debugPrint('[TafseerPackManager] Could not load bundled asset $normalized.db: $e');
+      return null;
+    }
+  }
+
+  File? _findLocalAssetFile(String normalized) {
     final candidatePaths = [
-      p.join('tool', 'packs', '$bookId.db'),
-      p.join(Directory.current.path, 'tool', 'packs', '$bookId.db'),
-      p.join(Directory.current.path, '..', 'tool', 'packs', '$bookId.db'),
-      p.normalize(p.join(Directory.current.path, '..', '..', 'tool', 'packs', '$bookId.db')),
+      p.join('assets', 'database', '$normalized.db'),
+      p.join(Directory.current.path, 'assets', 'database', '$normalized.db'),
+      p.join('tool', 'packs', '$normalized.db'),
     ];
     for (final path in candidatePaths) {
       try {
@@ -155,173 +191,11 @@ class TafseerPackManager {
     return null;
   }
 
-  /// Copies a local pack from dev directory if present.
-  /// Returns true if copied successfully.
-  Future<bool> copyLocalDevPack(String bookId, {void Function(double progress)? onProgress}) async {
-    final devFile = findLocalDevPackFile(bookId);
-    if (devFile == null || !devFile.existsSync()) {
-      return false;
-    }
-    onProgress?.call(0.0);
-    final savePath = await getPackFilePath(bookId);
-    final dir = Directory(p.dirname(savePath));
-    if (!dir.existsSync()) {
-      dir.createSync(recursive: true);
-    }
-    final targetFile = File(savePath);
-    _closePackConnection(bookId);
-    if (targetFile.existsSync()) {
-      targetFile.deleteSync();
-    }
-    devFile.copySync(targetFile.path);
-    onProgress?.call(1.0);
-    debugPrint('[TafseerPackManager] Copied local dev pack for $bookId (${targetFile.lengthSync()} bytes)');
-    return true;
-  }
-
-  /// Downloads a modular pack via Dio with real-time percentage progress.
-  /// In debug/test mode, if a local pack exists at `tool/packs/{book_id}.db`,
-  /// it is copied directly without waiting for network.
-  Future<void> downloadPack(
-    String bookId, {
-    required void Function(double progress) onProgress,
-    CancelToken? cancelToken,
-    String? customUrl,
-    bool preferLocalDev = true,
-  }) async {
-    if (bookId == 'muyassar') {
-      onProgress(1.0);
-      return;
-    }
-
-    final savePath = await getPackFilePath(bookId);
-    final dir = Directory(p.dirname(savePath));
-    if (!dir.existsSync()) {
-      dir.createSync(recursive: true);
-    }
-    final targetFile = File(savePath);
-
-    // 1. Direct local test fallback (for development / testing):
-    // If running in debug/test mode and the file already exists on PC at tool/packs/{book_id}.db,
-    // allow copying it directly to app_documents/packs/{book_id}.db to test offline reading UI immediately.
-    if (preferLocalDev && (kDebugMode || Platform.environment.containsKey('FLUTTER_TEST'))) {
-      final localDevFile = findLocalDevPackFile(bookId);
-      if (localDevFile != null && localDevFile.existsSync() && localDevFile.lengthSync() > 1024) {
-        debugPrint('[TafseerPackManager] Debug mode: copying local dev pack directly from ${localDevFile.path}');
-        onProgress(0.0);
-        await Future.delayed(const Duration(milliseconds: 50));
-        _closePackConnection(bookId);
-        if (targetFile.existsSync()) {
-          targetFile.deleteSync();
-        }
-        localDevFile.copySync(targetFile.path);
-        onProgress(1.0);
-        debugPrint('[TafseerPackManager] Successfully installed local dev pack $bookId (${targetFile.lengthSync()} bytes)');
-        return;
-      }
-    }
-
-    onProgress(0.0);
-
-    final downloadUrl = customUrl ?? await resolveDownloadUrl(bookId);
-    final tempFile = File('${targetFile.path}.tmp');
-
-    if (tempFile.existsSync()) {
-      try {
-        tempFile.deleteSync();
-      } catch (_) {}
-    }
-
-    try {
-      debugPrint('[TafseerPackManager] Starting download for $bookId from $downloadUrl');
-      await _dio.download(
-        downloadUrl,
-        tempFile.path,
-        cancelToken: cancelToken,
-        onReceiveProgress: (received, total) {
-          if (total > 0) {
-            final progress = (received / total).clamp(0.0, 1.0);
-            onProgress(progress);
-          } else if (received > 0) {
-            // Indeterminate progress
-            onProgress(-1.0);
-          }
-        },
-      );
-
-      // Verify and rename
-      if (tempFile.existsSync() && tempFile.lengthSync() > 1024) {
-        // Close any existing connection before replacement
-        _closePackConnection(bookId);
-
-        if (targetFile.existsSync()) {
-          targetFile.deleteSync();
-        }
-        tempFile.renameSync(targetFile.path);
-        onProgress(1.0);
-        debugPrint('[TafseerPackManager] Successfully installed pack $bookId (${targetFile.lengthSync()} bytes)');
-      } else {
-        throw Exception('Downloaded file is empty or corrupted');
-      }
-    } catch (e) {
-      if (tempFile.existsSync()) {
-        try {
-          tempFile.deleteSync();
-        } catch (_) {}
-      }
-      // Local development fallback: If network failed (e.g. 404 on Firebase) and local dev pack exists
-      final localDevFile = findLocalDevPackFile(bookId);
-      if (localDevFile != null && localDevFile.existsSync() && localDevFile.lengthSync() > 1024) {
-        debugPrint('[TafseerPackManager] Network failed ($e), falling back to local dev pack at ${localDevFile.path}');
-        _closePackConnection(bookId);
-        if (targetFile.existsSync()) {
-          targetFile.deleteSync();
-        }
-        await localDevFile.copy(targetFile.path);
-        onProgress(1.0);
-        return;
-      }
-      debugPrint('[TafseerPackManager] Download failed for $bookId: $e');
-      rethrow;
-    }
-  }
-
-  /// Deletes a local pack file to immediately free up device storage
-  Future<void> deletePack(String bookId) async {
-    if (bookId == 'muyassar') return; // Cannot delete bundled pack
-
-    _closePackConnection(bookId);
-
-    final file = await getPackFile(bookId);
-    if (file.existsSync()) {
-      try {
-        file.deleteSync();
-        debugPrint('[TafseerPackManager] Deleted pack $bookId');
-      } catch (e) {
-        debugPrint('[TafseerPackManager] Error deleting pack file $bookId: $e');
-      }
-    }
-  }
-
-  /// Deletes all downloaded packs to free device storage
-  Future<void> deleteAllPacks() async {
-    // Close all open pack connections
-    for (final bookId in _openedPacks.keys.toList()) {
-      _closePackConnection(bookId);
-    }
-
-    final dirPath = await getPacksDirPath();
-    final dir = Directory(dirPath);
-    if (dir.existsSync()) {
-      try {
-        await for (final file in dir.list(followLinks: false)) {
-          if (file is File) {
-            file.deleteSync();
-          }
-        }
-        debugPrint('[TafseerPackManager] All downloaded packs cleared.');
-      } catch (e) {
-        debugPrint('[TafseerPackManager] Error clearing packs: $e');
+  /// Pre-extracts all bundled databases in the background on startup if needed
+  Future<void> preloadBundledBooks() async {
+    for (final book in TafseerBook.allBooks) {
+      if (book.id != 'muyassar') {
+        await ensureBundledPack(book.id);
       }
     }
   }
@@ -335,17 +209,19 @@ class TafseerPackManager {
     }
   }
 
-  /// Queries authentic Ayah commentary:
-  /// - If `muyassar`: reads from bundled assets database.
-  /// - If downloaded pack: queries local pack database (`SELECT text FROM tafseer WHERE surah = ? AND ayah = ?`).
-  /// - If not downloaded: returns null.
+  /// Queries authentic Ayah commentary 100% offline:
+  /// - If `muyassar`: reads from bundled Al-Muyassar database.
+  /// - For all other bundled books: ensures asset extraction and queries
+  ///   `SELECT text FROM tafseer WHERE surah = ? AND ayah = ? LIMIT 1;`.
   Future<String?> getAyahTafseer({
     required String bookId,
     required int surah,
     required int ayah,
   }) async {
-    // 1. Bundled default: Al-Muyassar
-    if (bookId == 'muyassar') {
+    final normalized = _normalizeBookId(bookId);
+
+    // 1. Bundled baseline: Al-Muyassar
+    if (normalized == 'muyassar') {
       return _bundledDbHelper.queryTafseer(
         bookId: 'muyassar',
         surah: surah,
@@ -353,28 +229,21 @@ class TafseerPackManager {
       );
     }
 
-    // 2. Check if local pack file exists
-    final isDownloaded = await isPackDownloaded(bookId);
-    if (!isDownloaded) {
-      return null; // Signals UI to show download card
-    }
-
-    // 3. Query local pack SQLite database
+    // 2. Open bundled book database (extracting from assets on first access)
     try {
       Database packDb;
-      if (_openedPacks.containsKey(bookId)) {
-        packDb = _openedPacks[bookId]!;
+      if (_openedPacks.containsKey(normalized)) {
+        packDb = _openedPacks[normalized]!;
       } else {
-        final file = await getPackFile(bookId);
-        packDb = sqlite3.open(file.path);
-        try {
-          packDb.execute('PRAGMA journal_mode = WAL;');
-          packDb.execute('PRAGMA synchronous = NORMAL;');
-        } catch (_) {}
-        _openedPacks[bookId] = packDb;
+        final file = await ensureBundledPack(normalized);
+        if (file == null || !file.existsSync()) {
+          return null;
+        }
+        packDb = sqlite3.open(file.path, mode: OpenMode.readOnly);
+        _openedPacks[normalized] = packDb;
       }
 
-      // Try standardized pack table first: `tafseer (surah, ayah, text)`
+      // Query standardized `tafseer` table or view: `(surah, ayah, text)`
       try {
         final result = packDb.select(
           'SELECT text FROM tafseer WHERE surah = ? AND ayah = ? LIMIT 1;',
@@ -400,7 +269,7 @@ class TafseerPackManager {
         }
       }
     } catch (e) {
-      debugPrint('[TafseerPackManager] Error reading pack $bookId for $surah:$ayah: $e');
+      debugPrint('[TafseerPackManager] Error reading bundled pack $normalized for $surah:$ayah: $e');
     }
 
     return null;
@@ -414,6 +283,7 @@ class TafseerPackManager {
       } catch (_) {}
     }
     _openedPacks.clear();
+    _pendingExtracts.clear();
     _packsDirPath = null;
   }
 }

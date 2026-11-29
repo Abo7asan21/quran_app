@@ -14,10 +14,10 @@ class TafseerBook {
     required this.author,
     required this.description,
     this.approxSizeMb = 1.0,
-    this.isBundled = false,
+    this.isBundled = true,
   });
 
-  /// The 8 classical and contemporary Shia & comprehensive tafseer works
+  /// The 7 pre-installed 100% offline authentic Tafseer works bundled in assets/database/
   static const List<TafseerBook> allBooks = [
     TafseerBook(
       id: 'amthal',
@@ -25,8 +25,8 @@ class TafseerBook {
       shortTitle: 'الأمثل',
       author: 'الشيخ ناصر مكارم الشيرازي',
       description: 'تفسير بياني وتربوي واجتماعي معاصر بلغة رصينة وشاملة',
-      approxSizeMb: 85.0,
-      isBundled: false,
+      approxSizeMb: 22.8,
+      isBundled: true,
     ),
     TafseerBook(
       id: 'mizan',
@@ -34,8 +34,8 @@ class TafseerBook {
       shortTitle: 'الميزان',
       author: 'العلامة السيد محمد حسين الطباطبائي',
       description: 'المنهج الفكري القرآني الخالد وتفسير القرآن بالقرآن',
-      approxSizeMb: 271.0,
-      isBundled: false,
+      approxSizeMb: 22.6,
+      isBundled: true,
     ),
     TafseerBook(
       id: 'majma',
@@ -43,44 +43,35 @@ class TafseerBook {
       shortTitle: 'مجمع البيان',
       author: 'الشيخ أمين الإسلام الطبرسي',
       description: 'جامع القراءات واللغة والإعراب والبلاغة وأسباب النزول',
-      approxSizeMb: 70.0,
-      isBundled: false,
+      approxSizeMb: 13.9,
+      isBundled: true,
     ),
     TafseerBook(
-      id: 'burhan',
-      title: 'البرهان في تفسير القرآن',
-      shortTitle: 'البرهان',
-      author: 'السيد هاشم البحراني',
+      id: 'ahl_albayt',
+      title: 'تفسير أهل البيت (روايات)',
+      shortTitle: 'أهل البيت',
+      author: 'موسوعة الروايات التفسيرية المأثورة',
       description: 'التفسير الأثري الروائي الحافل بأحاديث وروايات أهل البيت (ع)',
-      approxSizeMb: 1.0,
-      isBundled: false,
+      approxSizeMb: 21.2,
+      isBundled: true,
     ),
     TafseerBook(
-      id: 'tibyan',
-      title: 'التبيان في تفسير القرآن',
-      shortTitle: 'التبيان',
-      author: 'الشيخ محمد بن الحسن الطوسي',
-      description: 'أول تفسير إمامي جامع لمختلف علوم القرآن والأصول واللغة',
-      approxSizeMb: 1.0,
-      isBundled: false,
+      id: 'noor',
+      title: 'تفسير النور',
+      shortTitle: 'النور',
+      author: 'الشيخ محسن قراءتي',
+      description: 'تفسير تربوي معاصر يركز على الدلالات العملية والإشارات القرآنية',
+      approxSizeMb: 13.4,
+      isBundled: true,
     ),
     TafseerBook(
-      id: 'mawahib',
-      title: 'مواهب الرحمن في تفسير القرآن',
-      shortTitle: 'مواهب الرحمن',
-      author: 'السيد عبد الأعلى السبزواري',
-      description: 'تفسير تحليلي فقهي معرفي يعنى بلطائف المعاني وإشراقات التوحيد',
-      approxSizeMb: 1.0,
-      isBundled: false,
-    ),
-    TafseerBook(
-      id: 'bayan',
-      title: 'البيان في تفسير القرآن',
-      shortTitle: 'البيان',
-      author: 'زعيم الحوزة العلمية السيد الخوئي',
-      description: 'تحقيق أصولي وتفسير استدلالي رائد لعلوم القرآن وسورة الفاتحة',
-      approxSizeMb: 1.0,
-      isBundled: false,
+      id: 'amthal_mukhtasar',
+      title: 'الأمثل (مختصر)',
+      shortTitle: 'الأمثل مختصر',
+      author: 'الشيخ ناصر مكارم الشيرازي',
+      description: 'خلاصة مركزة وميسرة لأبرز معاني وتوجيهات التفسير الأمثل',
+      approxSizeMb: 8.5,
+      isBundled: true,
     ),
     TafseerBook(
       id: 'muyassar',
@@ -94,8 +85,9 @@ class TafseerBook {
   ];
 
   static TafseerBook getById(String id) {
+    final normalized = id == 'burhan' ? 'ahl_albayt' : id;
     return allBooks.firstWhere(
-      (b) => b.id == id,
+      (b) => b.id == normalized,
       orElse: () => allBooks.first,
     );
   }
